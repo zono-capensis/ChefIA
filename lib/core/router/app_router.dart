@@ -8,6 +8,7 @@ import '../../features/pantry/pantry_screen.dart';
 import '../../features/recipe_detail/recipe_detail_screen.dart';
 import '../../features/saved/saved_recipes_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/shopping_list/shopping_list_screen.dart';
 import 'main_shell.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -76,6 +77,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/pantry',
         name: 'pantry',
         builder: (context, state) => const PantryScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/shopping-list',
+        name: 'shopping-list',
+        builder: (context, state) => const ShoppingListScreen(),
       ),
     ],
   );

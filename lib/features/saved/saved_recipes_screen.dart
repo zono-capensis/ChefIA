@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers/recipes_provider.dart';
 import '../../core/widgets/recipe_card.dart';
+import '../shopping_list/shopping_list_provider.dart';
 
 class SavedRecipesScreen extends ConsumerWidget {
   const SavedRecipesScreen({super.key});
@@ -13,34 +14,39 @@ class SavedRecipesScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final savedRecipes = ref.watch(savedRecipesProvider);
+    final pendingShoppingCount = ref.watch(pendingShoppingCountProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mis Recetas'),
         actions: [
-          if (savedRecipes.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${savedRecipes.length} ${savedRecipes.length == 1 ? 'guardada' : 'guardadas'}',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: colorScheme.onPrimaryContainer,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: ActionChip(
+              avatar: Icon(
+                Icons.shopping_cart_outlined,
+                size: 17,
+                color: pendingShoppingCount > 0
+                    ? colorScheme.onPrimaryContainer
+                    : colorScheme.primary,
+              ),
+              label: Text(
+                pendingShoppingCount > 0
+                    ? 'Compras ($pendingShoppingCount)'
+                    : 'Compras',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: pendingShoppingCount > 0
+                      ? colorScheme.onPrimaryContainer
+                      : colorScheme.onSurface,
                 ),
               ),
+              backgroundColor: pendingShoppingCount > 0
+                  ? colorScheme.primaryContainer
+                  : colorScheme.surfaceContainerLow,
+              onPressed: () => context.push('/shopping-list'),
             ),
+          ),
         ],
       ),
       body: savedRecipes.isEmpty

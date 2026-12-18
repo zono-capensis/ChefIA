@@ -112,5 +112,27 @@ class GeminiRecipeExtraction(BaseModel):
     )
 
 
+class GeminiRecipeTranslation(BaseModel):
+    """Structured output schema for translating a Recipe naturally into Spanish
+    while preserving all numeric values, units, and nutrition macros intact."""
+
+    title: str = Field(..., min_length=1, description="Título traducido naturalmente al español.")
+    description: str = Field(..., min_length=1, description="Descripción traducida al español.")
+    category: RecipeCategory = Field(
+        ...,
+        description="Categoría en español: Desayunos, Almuerzos, Cenas, Saludable o Postres.",
+    )
+    ingredientNames: list[str] = Field(
+        ...,
+        min_length=1,
+        description="Lista de nombres de ingredientes traducidos al español en el mismo orden exacto.",
+    )
+    instructions: list[str] = Field(
+        ...,
+        min_length=1,
+        description="Lista de pasos de preparación traducidos al español en el mismo orden exacto.",
+    )
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok"] = "ok"

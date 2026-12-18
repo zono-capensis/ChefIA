@@ -60,4 +60,14 @@ Respuestas esperadas:
 - `200 OK`: JSON compatible con `Recipe.fromJson` en Flutter (`id`, `title`, `description`, `imageUrl`, `sourceUrl`, `sourcePlatform`, `servings`, `prepTimeMinutes`, `cookTimeMinutes`, `category`, `ingredients`, `instructions`, `nutrition`).
 - `400 Bad Request`: URL inválida o plataforma no soportada.
 - `422 Unprocessable Entity`: Video privado/no disponible o el contenido no corresponde a una receta clara.
-- `500 / 502`: Falta `GEMINI_API_KEY` o error al comunicarse con Gemini.
+- `500 / 502 / 503`: Falta `GEMINI_API_KEY`, error con Gemini o saturación temporal (el backend reintenta automáticamente hasta 3 veces con espera exponencial de `1s`, `2s`, `4s` ante respuestas `429` o `503`).
+
+### `POST /translate`
+
+Recibe un JSON `Recipe` (por ejemplo, traído en inglés desde TheMealDB o Spoonacular) y devuelve la misma receta traducida naturalmente al español, preservando intactos los números, unidades y valores nutricionales:
+
+```bash
+curl -X POST http://localhost:8000/translate \
+  -H "Content-Type: application/json" \
+  -d @receta.json
+```

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
@@ -6,7 +7,11 @@ import '../../core/providers/recipes_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/widgets/platform_badge.dart';
 import '../../core/widgets/recipe_image.dart';
+import '../importer/data/recipe_import_service.dart';
+import '../importer/importer_providers.dart';
 import '../pantry/pantry_provider.dart';
+import '../shopping_list/shopping_list_provider.dart';
+import 'cooking_mode_screen.dart';
 
 class RecipeDetailScreen extends ConsumerStatefulWidget {
   const RecipeDetailScreen({
@@ -30,6 +35,165 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   int? _targetServings;
   final Set<int> _checkedIngredients = {};
   final Set<int> _completedSteps = {};
+  bool _isTranslating = false;
+  bool _wasTranslatedInSession = false;
+
+  bool _canShowTranslateButton(Recipe recipe) {
+    if (_wasTranslatedInSession) return false;
+    final isExternalApiRecipe =
+        recipe.id.startsWith('mealdb_') || recipe.id.startsWith('sp_');
+    if (isExternalApiRecipe) return true;
+    return false;
+  }
+
+  Future<void> _translateRecipe(Recipe recipe) async {
+    if (_isTranslating) return;
+    setState(() => _isTranslating = true);
+
+    final baseUrl = ref.read(settingsProvider).importApiBaseUrl;
+    final service = ref.read(recipeImportServiceProvider);
+
+    try {
+      final translated = await service.translateRecipe(
+        baseUrl: baseUrl,
+        recipe: recipe,
+      );
+      if (!mounted) return;
+
+      // Update session cache and persisted local copy if already saved.
+      ref.read(remoteRecipesCacheProvider.notifier).putAll([translated]);
+      final isStoredLocally = ref
+          .read(recipesProvider)
+          .any((item) => item.id == translated.id);
+      if (isStoredLocally) {
+        ref.read(recipesProvider.notifier).addRecipe(translated);
+      }
+
+      setState(() {
+        _isTranslating = false;
+        _wasTranslatedInSession = true;
+      });
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Receta traducida al español. Puedes guardarla en Mis Recetas.',
+            ),
+          ),
+        );
+    } on RecipeImportException catch (error) {
+      if (!mounted) return;
+      setState(() => _isTranslating = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(error.message),
+            action: error.isConnectionError
+                ? SnackBarAction(
+                    label: 'Ajustes',
+                    onPressed: () => context.go('/settings'),
+                  )
+                : null,
+          ),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isTranslating = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No pudimos traducir la receta en este momento. Inténtalo de nuevo.',
+            ),
+          ),
+        );
+    }
+  }
+
+  Future<void> _openCookingMode({
+    required Recipe recipe,
+    required int activeServings,
+    required MeasurementUnit activeUnit,
+  }) async {
+    final converter = ref.read(unitConverterProvider);
+    final updatedSteps = await Navigator.of(context).push<Set<int>>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (context) => CookingModeScreen(
+          recipe: recipe,
+          targetServings: activeServings,
+          activeUnit: activeUnit,
+          initialCompletedSteps: _completedSteps,
+          converter: converter,
+        ),
+      ),
+    );
+
+    if (updatedSteps != null && mounted) {
+      setState(() {
+        _completedSteps
+          ..clear()
+          ..addAll(updatedSteps);
+      });
+    }
+  }
+
+  void _addMissingToShoppingList({
+    required Recipe recipe,
+    required List<String> pantryItems,
+    required MeasurementUnit activeUnit,
+    required int activeServings,
+  }) {
+    final missing = recipe.ingredients
+        .where(
+          (ingredient) => !isIngredientInPantry(ingredient.name, pantryItems),
+        )
+        .toList();
+
+    if (missing.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              '¡Ya tienes todos los ingredientes en Mi Despensa!',
+            ),
+          ),
+        );
+      return;
+    }
+
+    final converter = ref.read(unitConverterProvider);
+    final addedCount = ref
+        .read(shoppingListProvider.notifier)
+        .addMissingIngredients(
+          recipe: recipe,
+          missingIngredients: missing,
+          preferredUnit: activeUnit,
+          targetServings: activeServings,
+          converter: converter,
+        );
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            addedCount > 0
+                ? 'Se ${addedCount == 1 ? 'agregó 1 ingrediente faltante' : 'agregaron $addedCount ingredientes faltantes'} a tu Lista de Compras.'
+                : 'Esos ingredientes faltantes ya estaban en tu Lista de Compras.',
+          ),
+          action: SnackBarAction(
+            label: 'Ver lista',
+            onPressed: () => context.push('/shopping-list'),
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,9 +226,11 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final converter = ref.watch(unitConverterProvider);
     final pantryItems = ref.watch(pantryProvider);
     final pantryMatchCount = countRecipePantryMatches(recipe, pantryItems);
+    final missingCount = recipe.ingredients.length - pantryMatchCount;
     final isSaved = ref.watch(
       savedRecipeIdsProvider.select((ids) => ids.contains(recipe.id)),
     );
+    final showTranslate = _canShowTranslateButton(recipe);
 
     void updateServings(int next) {
       final clamped = next.clamp(_minServings, _maxServings);
@@ -221,20 +387,61 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: isSaved
-                        ? FilledButton.tonalIcon(
-                            onPressed: toggleSave,
-                            icon: const Icon(Icons.bookmark_rounded),
-                            label: const Text('Guardada en Mis Recetas'),
-                          )
-                        : FilledButton.icon(
-                            onPressed: toggleSave,
-                            icon: const Icon(Icons.bookmark_add_outlined),
-                            label: const Text('Guardar en Mis Recetas'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () => _openCookingMode(
+                            recipe: recipe,
+                            activeServings: activeServings,
+                            activeUnit: activeUnit,
                           ),
+                          icon: const Icon(Icons.restaurant_rounded),
+                          label: const Text('Modo Cocina'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: isSaved
+                            ? FilledButton.tonalIcon(
+                                onPressed: toggleSave,
+                                icon: const Icon(Icons.bookmark_rounded),
+                                label: const Text('Guardada'),
+                              )
+                            : OutlinedButton.icon(
+                                onPressed: toggleSave,
+                                icon: const Icon(Icons.bookmark_add_outlined),
+                                label: const Text('Guardar'),
+                              ),
+                      ),
+                    ],
                   ),
+                  if (showTranslate) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _isTranslating
+                            ? null
+                            : () => _translateRecipe(recipe),
+                        icon: _isTranslating
+                            ? SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: colorScheme.primary,
+                                ),
+                              )
+                            : const Icon(Icons.translate_rounded, size: 18),
+                        label: Text(
+                          _isTranslating
+                              ? 'Traduciendo al español...'
+                              : 'Traducir al español',
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 26),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -456,6 +663,24 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                           ),
                         );
                       },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.tonalIcon(
+                      onPressed: () => _addMissingToShoppingList(
+                        recipe: recipe,
+                        pantryItems: pantryItems,
+                        activeUnit: activeUnit,
+                        activeServings: activeServings,
+                      ),
+                      icon: const Icon(Icons.add_shopping_cart_rounded),
+                      label: Text(
+                        missingCount > 0 && pantryMatchCount > 0
+                            ? 'Agregar a lista de compras ($missingCount faltantes)'
+                            : 'Agregar a lista de compras',
+                      ),
                     ),
                   ),
                   const SizedBox(height: 28),
