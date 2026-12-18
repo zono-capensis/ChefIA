@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../../../core/constants/api_config.dart';
@@ -46,7 +49,50 @@ class RecipeAdaptationResult {
   }
 }
 
-/// Client for ChefIA's FastAPI RecipeMe backend (`POST /extract`, `/translate`, `/generate`, `/adapt`).
+/// Real-time progress event emitted by `POST /import-stream` (NDJSON).
+class ImportProgressEvent {
+  const ImportProgressEvent({
+    required this.stage,
+    required this.progress,
+    required this.etaSeconds,
+    required this.message,
+    this.recipe,
+    this.statusCode,
+  });
+
+  final String stage;
+  final double progress;
+  final int etaSeconds;
+  final String message;
+  final Recipe? recipe;
+  final int? statusCode;
+
+  bool get isDone => stage == 'done' && recipe != null;
+  bool get isError => stage == 'error';
+
+  factory ImportProgressEvent.fromJson(Map<String, dynamic> json) {
+    final rawProgress = json['progress'];
+    final parsedProgress = rawProgress is num
+        ? rawProgress.toDouble().clamp(0.0, 1.0)
+        : 0.0;
+    final rawEta = json['eta_seconds'];
+    final parsedEta = rawEta is num ? rawEta.round().clamp(0, 600) : 0;
+    final rawRecipe = json['recipe'];
+
+    return ImportProgressEvent(
+      stage: (json['stage'] as String? ?? '').trim(),
+      progress: parsedProgress,
+      etaSeconds: parsedEta,
+      message: (json['message'] as String? ?? '').trim(),
+      recipe: rawRecipe is Map<String, dynamic>
+          ? Recipe.fromJson(rawRecipe)
+          : null,
+      statusCode: (json['status_code'] as num?)?.toInt(),
+    );
+  }
+}
+
+/// Client for ChefIA's FastAPI RecipeMe backend (`POST /import-stream`, `/extract`, `/import`, `/translate`, `/generate`, `/adapt`).
 class RecipeImportService {
   RecipeImportService({Dio? dio})
     : _dio =
@@ -64,6 +110,114 @@ class RecipeImportService {
           );
 
   final Dio _dio;
+
+  /// Streams real-time stage/progress/ETA events from `POST {baseUrl}/import-stream` (NDJSON).
+  /// Falls back cleanly to `extractRecipe` if an older server returns HTTP 404/405.
+  Stream<ImportProgressEvent> importRecipeStream({
+    required String baseUrl,
+    required String url,
+  }) async* {
+    final normalizedBaseUrl = ApiConfig.normalizeBaseUrl(baseUrl);
+    final endpoint = '$normalizedBaseUrl/import-stream';
+
+    try {
+      final response = await _dio.post<ResponseBody>(
+        endpoint,
+        data: {'url': url.trim()},
+        options: Options(
+          responseType: ResponseType.stream,
+          sendTimeout: ApiConfig.sendTimeout,
+          receiveTimeout: ApiConfig.streamImportReceiveTimeout,
+          headers: const {
+            'Accept': 'application/x-ndjson, application/json',
+          },
+        ),
+      );
+
+      final body = response.data;
+      if (body == null) {
+        throw const RecipeImportException(
+          'El servidor respondió sin flujo de datos. Inténtalo nuevamente.',
+        );
+      }
+
+      var receivedDone = false;
+      final lines = body.stream
+          .cast<List<int>>()
+          .transform(utf8.decoder)
+          .transform(const LineSplitter());
+
+      await for (final rawLine in lines) {
+        var cleaned = rawLine.trim();
+        if (cleaned.isEmpty) continue;
+        if (cleaned.startsWith('data:')) {
+          cleaned = cleaned.substring(5).trim();
+          if (cleaned.isEmpty || cleaned == '[DONE]') continue;
+        }
+
+        final decoded = jsonDecode(cleaned);
+        if (decoded is! Map<String, dynamic>) continue;
+
+        final event = ImportProgressEvent.fromJson(decoded);
+        if (event.isError) {
+          throw RecipeImportException(
+            event.message.isNotEmpty
+                ? event.message
+                : 'No pudimos importar la receta de este enlace. Prueba pegando la descripción manualmente.',
+            statusCode: event.statusCode,
+          );
+        }
+
+        if (event.isDone) {
+          final recipe = event.recipe!;
+          if (recipe.id.isEmpty || recipe.title.isEmpty) {
+            throw const RecipeImportException(
+              'La respuesta del servidor no contiene una receta válida.',
+            );
+          }
+          receivedDone = true;
+        }
+
+        yield event;
+      }
+
+      if (!receivedDone) {
+        throw const RecipeImportException(
+          'La conexión se cerró antes de completar la importación. Inténtalo nuevamente.',
+          isConnectionError: true,
+        );
+      }
+    } on RecipeImportException {
+      rethrow;
+    } on DioException catch (error) {
+      final code = error.response?.statusCode;
+      if (code == 404 || code == 405) {
+        yield const ImportProgressEvent(
+          stage: 'level1_meta',
+          progress: 0.25,
+          etaSeconds: 8,
+          message: 'Leyendo descripción y subtítulos...',
+        );
+        final fallbackRecipe = await extractRecipe(
+          baseUrl: normalizedBaseUrl,
+          url: url,
+        );
+        yield ImportProgressEvent(
+          stage: 'done',
+          progress: 1.0,
+          etaSeconds: 0,
+          message: '¡Receta lista!',
+          recipe: fallbackRecipe,
+        );
+        return;
+      }
+      throw await _mapStreamDioError(error, normalizedBaseUrl);
+    } catch (_) {
+      throw const RecipeImportException(
+        'Ocurrió un error inesperado al importar la receta. Inténtalo nuevamente.',
+      );
+    }
+  }
 
   /// Sends a video URL to `POST {baseUrl}/extract` and maps the JSON payload into [Recipe].
   Future<Recipe> extractRecipe({
@@ -249,6 +403,35 @@ class RecipeImportService {
     } catch (_) {
       return false;
     }
+  }
+
+  static Future<RecipeImportException> _mapStreamDioError(
+    DioException error,
+    String normalizedBaseUrl,
+  ) async {
+    final rawData = error.response?.data;
+    if (rawData is ResponseBody) {
+      try {
+        final rawText = await utf8.decoder
+            .bind(rawData.stream.cast<List<int>>())
+            .join();
+        final decoded = jsonDecode(rawText);
+        if (decoded is Map<String, dynamic>) {
+          final syntheticResponse = Response<dynamic>(
+            requestOptions: error.requestOptions,
+            statusCode: error.response?.statusCode,
+            data: decoded,
+          );
+          return _mapDioError(
+            error.copyWith(response: syntheticResponse),
+            normalizedBaseUrl,
+          );
+        }
+      } catch (_) {
+        // Fall through to standard Dio error mapping.
+      }
+    }
+    return _mapDioError(error, normalizedBaseUrl);
   }
 
   static RecipeImportException _mapDioError(

@@ -316,7 +316,11 @@ class _ImporterScreenState extends ConsumerState<ImporterScreen> {
           if (isLoading) ...[
             const SizedBox(height: 18),
             _ExtractionProgressCard(
-              activeStep: state.progressStep,
+              stage: state.stage,
+              progress: state.progress,
+              etaSeconds: state.etaSeconds,
+              statusMessage: state.statusMessage,
+              showSlowNotice: state.showSlowNotice,
               platform: state.detectedPlatform,
             ),
           ],
@@ -373,19 +377,43 @@ class _ImporterScreenState extends ConsumerState<ImporterScreen> {
 
 class _ExtractionProgressCard extends StatelessWidget {
   const _ExtractionProgressCard({
-    required this.activeStep,
+    required this.stage,
+    required this.progress,
+    required this.etaSeconds,
+    required this.statusMessage,
+    required this.showSlowNotice,
     this.platform,
   });
 
-  final ImportProgressStep activeStep;
+  final String stage;
+  final double progress;
+  final int etaSeconds;
+  final String statusMessage;
+  final bool showSlowNotice;
   final SourcePlatform? platform;
+
+  String get _stageBadge => switch (stage) {
+    'level1_meta' || 'level1_ai' => 'Nivel 1 · Texto',
+    'level2a_audio' => 'Nivel 2A · Audio',
+    'level2b_video' => 'Nivel 2B · Video',
+    _ => 'Conectando',
+  };
+
+  IconData get _stageIcon => switch (stage) {
+    'level2a_audio' => Icons.graphic_eq_rounded,
+    'level2b_video' => Icons.videocam_outlined,
+    _ => Icons.auto_awesome_rounded,
+  };
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    const steps = ImportProgressStep.values;
-    final activeIndex = steps.indexOf(activeStep);
+    final clampedProgress = progress.clamp(0.05, 1.0);
+    final percent = (clampedProgress * 100).round();
+    final displayMessage = statusMessage.isNotEmpty
+        ? statusMessage
+        : 'Leyendo descripción y subtítulos...';
 
     return Card(
       child: Padding(
@@ -395,7 +423,7 @@ class _ExtractionProgressCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.auto_awesome_rounded, color: colorScheme.primary),
+                Icon(_stageIcon, color: colorScheme.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -405,48 +433,115 @@ class _ExtractionProgressCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    _stageBadge,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colorScheme.onSecondaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 14),
-            for (var i = 0; i < steps.length; i++) ...[
-              if (i > 0) const SizedBox(height: 12),
-              Row(
-                children: [
-                  SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: i < activeIndex
-                        ? Icon(
-                            Icons.check_circle_rounded,
-                            size: 20,
-                            color: colorScheme.secondary,
-                          )
-                        : i == activeIndex
-                        ? CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: colorScheme.primary,
-                          )
-                        : Icon(
-                            Icons.radio_button_unchecked_rounded,
-                            size: 20,
-                            color: colorScheme.outlineVariant,
-                          ),
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(end: clampedProgress),
+              duration: const Duration(milliseconds: 420),
+              curve: Curves.easeOutCubic,
+              builder: (context, animatedValue, _) {
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: animatedValue,
+                    minHeight: 8,
+                    backgroundColor: colorScheme.surfaceContainerHighest,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      steps[i].label,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: i == activeIndex
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: i <= activeIndex
-                            ? colorScheme.onSurface
-                            : colorScheme.onSurfaceVariant,
-                      ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    displayMessage,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onSurface,
                     ),
                   ),
-                ],
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  '$percent%',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  Icons.schedule_rounded,
+                  size: 16,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Tiempo estimado: ~${etaSeconds > 0 ? etaSeconds : 1} s',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            if (showSlowNotice) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.65,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 16,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'El servidor puede tardar un poco si estaba en reposo o si el video requiere análisis visual; no cierres la app.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ],
@@ -492,13 +587,31 @@ class _ImportErrorCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    message,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onErrorContainer,
-                      fontWeight: FontWeight.w600,
-                      height: 1.35,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        message,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onErrorContainer,
+                          fontWeight: FontWeight.w600,
+                          height: 1.35,
+                        ),
+                      ),
+                      if (!isConnectionError &&
+                          !message.toLowerCase().contains('manualmente')) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Sugerencia: si la plataforma bloqueó la descarga desde la nube, prueba copiando y pegando la descripción manualmente.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onErrorContainer.withValues(
+                              alpha: 0.9,
+                            ),
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],

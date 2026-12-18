@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
+from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 
 # Carga backend/.env únicamente si existe en desarrollo local, sin sobrescribir
 # variables de entorno inyectadas por la plataforma (por ejemplo, Render).
@@ -20,15 +24,14 @@ from ai_parser import (  # noqa: E402
     MissingApiKeyError,
     NotARecipeError,
     adapt_recipe_with_gemini,
+    extract_recipe_tiered,
     generate_recipe_with_gemini,
-    parse_recipe_with_gemini,
     translate_recipe_with_gemini,
 )
 from extractor import (  # noqa: E402
     UnsupportedPlatformError,
     VideoExtractionError,
     detect_platform,
-    extract_video_content,
 )
 from recipe_cache import AdaptedRecipeCache, GeneratedRecipeCache  # noqa: E402
 from schemas import (  # noqa: E402
@@ -68,14 +71,25 @@ async def health() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
-@app.post(
-    "/extract",
-    response_model=RecipeSchema,
-    tags=["Recetas"],
-    summary="Extraer receta estructurada desde una URL de video",
-)
-async def extract_recipe(payload: ExtractRequest) -> RecipeSchema:
-    """Recibe una URL pública de YouTube, Instagram, TikTok o Facebook y devuelve una receta en español."""
+def _map_import_exception(exc: Exception) -> tuple[int, str]:
+    if isinstance(exc, UnsupportedPlatformError):
+        return status.HTTP_400_BAD_REQUEST, str(exc)
+    if isinstance(exc, (VideoExtractionError, NotARecipeError)):
+        return status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)
+    if isinstance(exc, MissingApiKeyError):
+        return status.HTTP_500_INTERNAL_SERVER_ERROR, str(exc)
+    if isinstance(exc, AIServiceBusyError):
+        return status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)
+    if isinstance(exc, AIParserError):
+        return status.HTTP_502_BAD_GATEWAY, str(exc)
+    return (
+        status.HTTP_500_INTERNAL_SERVER_ERROR,
+        "Ocurrió un error inesperado al importar la receta. "
+        "Puedes intentarlo de nuevo o pegar la descripción manualmente.",
+    )
+
+
+async def _run_tiered_import(payload: ExtractRequest) -> RecipeSchema:
     platform = detect_platform(payload.url)
     if platform is None:
         raise HTTPException(
@@ -87,49 +101,102 @@ async def extract_recipe(payload: ExtractRequest) -> RecipeSchema:
         )
 
     try:
-        metadata = await asyncio.to_thread(extract_video_content, payload.url)
-    except UnsupportedPlatformError as exc:
+        return await asyncio.to_thread(extract_recipe_tiered, payload.url)
+    except Exception as exc:  # noqa: BLE001
+        code, detail = _map_import_exception(exc)
+        raise HTTPException(status_code=code, detail=detail) from exc
+
+
+@app.post(
+    "/extract",
+    response_model=RecipeSchema,
+    tags=["Recetas"],
+    summary="Extraer receta estructurada desde una URL de video",
+)
+async def extract_recipe(payload: ExtractRequest) -> RecipeSchema:
+    """Recibe una URL pública de YouTube, Instagram, TikTok o Facebook y devuelve una receta en español."""
+    return await _run_tiered_import(payload)
+
+
+@app.post(
+    "/import",
+    response_model=RecipeSchema,
+    tags=["Recetas"],
+    summary="Importar receta estructurada desde una URL de video (alias compatible)",
+)
+async def import_recipe(payload: ExtractRequest) -> RecipeSchema:
+    """Endpoint compatible con clientes anteriores; ejecuta el flujo por niveles con early return."""
+    return await _run_tiered_import(payload)
+
+
+@app.post(
+    "/import-stream",
+    tags=["Recetas"],
+    summary="Importar receta con progreso en tiempo real (NDJSON)",
+)
+async def import_recipe_stream(payload: ExtractRequest) -> StreamingResponse:
+    """Emite eventos NDJSON línea por línea con etapa, progreso (0.0-1.0), ETA y receta final."""
+    platform = detect_platform(payload.url)
+    if platform is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        ) from exc
-    except VideoExtractionError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=str(exc),
-        ) from exc
-
-    if not metadata.has_meaningful_text:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=(
-                "No pudimos extraer suficiente texto (descripción o subtítulos) "
-                "de este video para identificar una receta."
+                "URL no soportada. Ingresa un enlace válido de YouTube, "
+                "Instagram, TikTok o Facebook."
             ),
         )
 
-    try:
-        return await asyncio.to_thread(parse_recipe_with_gemini, metadata)
-    except NotARecipeError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=str(exc),
-        ) from exc
-    except MissingApiKeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(exc),
-        ) from exc
-    except AIServiceBusyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
-    except AIParserError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=str(exc),
-        ) from exc
+    async def event_generator() -> AsyncIterator[str]:
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+
+        def emit(event: dict[str, Any]) -> None:
+            loop.call_soon_threadsafe(queue.put_nowait, event)
+
+        def worker() -> None:
+            try:
+                recipe = extract_recipe_tiered(payload.url, on_progress=emit)
+                emit(
+                    {
+                        "stage": "done",
+                        "progress": 1.0,
+                        "eta_seconds": 0,
+                        "message": "¡Receta lista!",
+                        "recipe": recipe.model_dump(mode="json"),
+                    }
+                )
+            except Exception as exc:  # noqa: BLE001
+                code, detail = _map_import_exception(exc)
+                emit(
+                    {
+                        "stage": "error",
+                        "progress": 1.0,
+                        "eta_seconds": 0,
+                        "status_code": code,
+                        "message": detail,
+                    }
+                )
+            finally:
+                loop.call_soon_threadsafe(queue.put_nowait, None)
+
+        worker_task = asyncio.create_task(asyncio.to_thread(worker))
+        try:
+            while True:
+                event = await queue.get()
+                if event is None:
+                    break
+                yield f"{json.dumps(event, ensure_ascii=False)}\n"
+        finally:
+            await worker_task
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="application/x-ndjson",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @app.post(

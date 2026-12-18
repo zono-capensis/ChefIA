@@ -15,6 +15,7 @@ abstract final class ApiConfig {
   static const Duration sendTimeout = Duration(seconds: 60);
   static const Duration aiReceiveTimeout = Duration(seconds: 75);
   static const Duration extractReceiveTimeout = Duration(seconds: 90);
+  static const Duration streamImportReceiveTimeout = Duration(seconds: 150);
   static const Duration healthTimeout = Duration(seconds: 60);
 
   /// Trims whitespace and removes trailing slashes for consistent endpoint composition.

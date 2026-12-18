@@ -2,10 +2,14 @@ from __future__ import annotations
 
 import html
 import json
+import mimetypes
 import re
+import shutil
+import tempfile
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
@@ -34,6 +38,9 @@ _PREFERRED_SUB_FORMATS: tuple[str, ...] = ("json3", "vtt", "srv3", "srv1", "ttml
 _MAX_SUBTITLE_BYTES = 512_000
 _MAX_TRANSCRIPT_CHARS = 12_000
 _MAX_DESCRIPTION_CHARS = 6_000
+MAX_MEDIA_DURATION_SECONDS = 180
+_MAX_AUDIO_BYTES = 25 * 1024 * 1024
+_MAX_VIDEO_BYTES = 50 * 1024 * 1024
 
 
 class UnsupportedPlatformError(Exception):
@@ -42,6 +49,27 @@ class UnsupportedPlatformError(Exception):
 
 class VideoExtractionError(Exception):
     """Raised when yt-dlp cannot access or extract metadata from the video URL."""
+
+
+class PlatformBlockedDownloadError(VideoExtractionError):
+    """Raised when the source platform blocks cloud IP media downloads (login/bot check)."""
+
+
+class MediaDurationExceededError(VideoExtractionError):
+    """Raised when a video exceeds the maximum duration allowed for audio/video analysis."""
+
+
+@dataclass(frozen=True)
+class DownloadedMedia:
+    """Temporary media file downloaded in /tmp for Gemini Files API analysis."""
+
+    file_path: Path
+    temp_dir: Path
+    mime_type: str
+
+    def cleanup(self) -> None:
+        """Removes the downloaded file and its temporary directory safely."""
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
 
 
 @dataclass(frozen=True)
@@ -316,14 +344,204 @@ def _clean_xml_or_plain_subtitles(raw_text: str) -> str:
 
 def _friendly_ytdlp_error(raw_error: str) -> str:
     lower = raw_error.lower()
+    if (
+        "sign in to confirm" in lower
+        or "not a bot" in lower
+        or "cookies" in lower
+        or "rate-limit" in lower
+        or "rate limit" in lower
+        or "http error 429" in lower
+        or "http error 403" in lower
+        or "blocked" in lower
+        or "challenge" in lower
+    ):
+        return (
+            "La plataforma bloqueó la descarga automática desde el servidor en la nube. "
+            "Puedes copiar y pegar manualmente la descripción o los ingredientes del video."
+        )
     if "private" in lower or "login required" in lower or "sign in" in lower:
         return (
             "Este video es privado o requiere iniciar sesión. "
-            "Prueba con un enlace público."
+            "Prueba con un enlace público o pega la descripción manualmente."
         )
     if "unavailable" in lower or "not available" in lower or "404" in lower:
         return "El video no está disponible o fue eliminado."
     return (
         "No pudimos extraer los datos de este enlace. "
-        "Asegúrate de que sea un video público de YouTube, Instagram, TikTok o Facebook."
+        "Asegúrate de que sea un video público o pega la descripción manualmente."
+    )
+
+
+def _is_platform_block_error(raw_error: str) -> bool:
+    lower = raw_error.lower()
+    block_markers = (
+        "sign in to confirm",
+        "not a bot",
+        "cookies",
+        "login required",
+        "private",
+        "rate-limit",
+        "rate limit",
+        "http error 429",
+        "http error 403",
+        "blocked",
+        "challenge",
+    )
+    return any(marker in lower for marker in block_markers)
+
+
+def _resolve_tmp_base_dir() -> str:
+    tmp_path = Path("/tmp")
+    if tmp_path.is_dir():
+        return str(tmp_path)
+    return tempfile.gettempdir()
+
+
+def _guess_mime_type(file_path: Path, *, fallback: str) -> str:
+    ext = file_path.suffix.lower()
+    known = {
+        ".m4a": "audio/mp4",
+        ".mp3": "audio/mpeg",
+        ".ogg": "audio/ogg",
+        ".opus": "audio/ogg",
+        ".wav": "audio/wav",
+        ".aac": "audio/aac",
+        ".webm": "video/webm" if fallback.startswith("video/") else "audio/webm",
+        ".mp4": "video/mp4",
+        ".mov": "video/quicktime",
+        ".mkv": "video/x-matroska",
+        ".3gp": "video/3gpp",
+    }
+    if ext in known:
+        return known[ext]
+    guessed, _ = mimetypes.guess_type(str(file_path))
+    return guessed or fallback
+
+
+def _download_media_to_tmp(
+    raw_url: str,
+    *,
+    prefix: str,
+    format_selector: str,
+    max_filesize: int,
+    fallback_mime: str,
+    max_duration_seconds: int = MAX_MEDIA_DURATION_SECONDS,
+) -> DownloadedMedia:
+    url = raw_url.strip()
+    platform = detect_platform(url)
+    if platform is None:
+        raise UnsupportedPlatformError(
+            "La URL no es válida o no pertenece a una plataforma compatible "
+            "(YouTube, Instagram, TikTok o Facebook)."
+        )
+
+    temp_dir = Path(tempfile.mkdtemp(prefix=prefix, dir=_resolve_tmp_base_dir()))
+
+    def _duration_filter(info_dict: dict[str, Any], *, incomplete: bool = False) -> str | None:
+        del incomplete
+        duration = info_dict.get("duration")
+        if isinstance(duration, (int, float)) and duration > max_duration_seconds:
+            return (
+                f"El video dura más de {max_duration_seconds // 60} minutos "
+                f"({int(duration)} s), superando el límite para análisis multimedia."
+            )
+        return None
+
+    ydl_opts: dict[str, Any] = {
+        "format": format_selector,
+        "outtmpl": str(temp_dir / "media.%(ext)s"),
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "socket_timeout": 20,
+        "max_filesize": max_filesize,
+        "match_filter": _duration_filter,
+        "restrictfilenames": True,
+    }
+
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+    except yt_dlp.utils.DownloadError as exc:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raw_msg = str(exc)
+        if _is_platform_block_error(raw_msg):
+            raise PlatformBlockedDownloadError(_friendly_ytdlp_error(raw_msg)) from exc
+        raise VideoExtractionError(_friendly_ytdlp_error(raw_msg)) from exc
+    except Exception as exc:  # noqa: BLE001
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise VideoExtractionError(
+            "No pudimos descargar el archivo multimedia desde la nube. "
+            "Prueba pegando manualmente la descripción del video."
+        ) from exc
+
+    if isinstance(info, dict):
+        raw_duration = info.get("duration")
+        if isinstance(raw_duration, (int, float)) and raw_duration > max_duration_seconds:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+            raise MediaDurationExceededError(
+                f"El video supera el límite de {max_duration_seconds // 60} minutos para análisis "
+                "de audio/video. Prueba con un video más corto o pega la descripción manualmente."
+            )
+
+    downloaded_files = [
+        p for p in temp_dir.iterdir()
+        if p.is_file() and not p.name.endswith(".part") and p.stat().st_size > 0
+    ]
+    if not downloaded_files:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise VideoExtractionError(
+            "No se pudo obtener un archivo multimedia legible para este video. "
+            "Si el video es muy largo o privado, pega la descripción manualmente."
+        )
+
+    file_path = downloaded_files[0]
+    mime_type = _guess_mime_type(file_path, fallback=fallback_mime)
+    return DownloadedMedia(
+        file_path=file_path,
+        temp_dir=temp_dir,
+        mime_type=mime_type,
+    )
+
+
+def download_audio_to_tmp(
+    raw_url: str,
+    *,
+    max_duration_seconds: int = MAX_MEDIA_DURATION_SECONDS,
+) -> DownloadedMedia:
+    """Level 2A fallback: downloads lightweight audio only into `/tmp/` (<= 3 min)."""
+    return _download_media_to_tmp(
+        raw_url,
+        prefix="chefia_audio_",
+        format_selector=(
+            "worstaudio[ext=m4a][filesize<=25M]/"
+            "worstaudio[filesize<=25M]/"
+            "bestaudio[abr<=96]/"
+            "bestaudio[ext=m4a]/"
+            "bestaudio"
+        ),
+        max_filesize=_MAX_AUDIO_BYTES,
+        fallback_mime="audio/mp4",
+        max_duration_seconds=max_duration_seconds,
+    )
+
+
+def download_lowres_video_to_tmp(
+    raw_url: str,
+    *,
+    max_duration_seconds: int = MAX_MEDIA_DURATION_SECONDS,
+) -> DownloadedMedia:
+    """Level 2B last resort: downloads low-resolution video (360p-480p) into `/tmp/`."""
+    return _download_media_to_tmp(
+        raw_url,
+        prefix="chefia_video_",
+        format_selector=(
+            "best[height<=480][ext=mp4]/"
+            "best[height<=480]/"
+            "best[height<=360]/"
+            "worst"
+        ),
+        max_filesize=_MAX_VIDEO_BYTES,
+        fallback_mime="video/mp4",
+        max_duration_seconds=max_duration_seconds,
     )
