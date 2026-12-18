@@ -10,6 +10,7 @@ import '../../core/providers/settings_provider.dart';
 import '../../core/utils/recipe_share_formatter.dart';
 import '../../core/widgets/platform_badge.dart';
 import '../../core/widgets/recipe_image.dart';
+import '../../core/widgets/region_badge.dart';
 import '../importer/data/recipe_import_service.dart';
 import '../importer/importer_providers.dart';
 import '../pantry/pantry_provider.dart';
@@ -436,6 +437,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                         label:
                             '$activeServings ${activeServings == 1 ? 'porción' : 'porciones'}',
                       ),
+                      if (recipe.region != null)
+                        RegionBadge(region: recipe.region!),
                       PlatformBadge(platform: recipe.sourcePlatform),
                     ],
                   ),

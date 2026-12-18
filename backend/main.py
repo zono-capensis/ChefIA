@@ -22,10 +22,13 @@ from extractor import (
     detect_platform,
     extract_video_content,
 )
+from recipe_cache import GeneratedRecipeCache
 from schemas import ExtractRequest, GenerateRequest, HealthResponse, RecipeSchema
 
 # Load backend/.env if present without overriding real environment variables.
 load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
+
+generated_recipe_cache = GeneratedRecipeCache()
 
 app = FastAPI(
     title="ChefIA Extractor API",
@@ -146,9 +149,13 @@ async def translate_recipe(recipe: RecipeSchema) -> RecipeSchema:
     summary="Generar una receta estructurada en español con Gemini a partir de una búsqueda",
 )
 async def generate_recipe(payload: GenerateRequest) -> RecipeSchema:
-    """Genera una receta en español (ingredientes en tazas y g/ml, pasos y nutrición) usando gemini-3.5-flash-lite."""
+    """Devuelve la receta desde caché persistente si existe; si no, la genera con Gemini y la guarda."""
+    cached = generated_recipe_cache.get(payload.query)
+    if cached is not None:
+        return cached
+
     try:
-        return await asyncio.to_thread(
+        generated = await asyncio.to_thread(
             generate_recipe_with_gemini,
             payload.query,
             payload.pantryIngredients,
@@ -173,3 +180,6 @@ async def generate_recipe(payload: GenerateRequest) -> RecipeSchema:
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=str(exc),
         ) from exc
+
+    generated_recipe_cache.put(payload.query, generated)
+    return generated

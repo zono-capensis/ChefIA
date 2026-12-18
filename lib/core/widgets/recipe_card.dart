@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/models.dart';
 import 'platform_badge.dart';
 import 'recipe_image.dart';
+import 'region_badge.dart';
 
 /// Reusable Material 3 card for displaying a recipe in Explore and Saved lists.
 class RecipeCard extends StatelessWidget {
@@ -65,10 +66,15 @@ class RecipeCard extends StatelessWidget {
                   Positioned(
                     top: 10,
                     left: 10,
-                    child: PlatformBadge(
-                      platform: recipe.sourcePlatform,
-                      compact: true,
-                    ),
+                    child: recipe.region != null
+                        ? RegionBadge(
+                            region: recipe.region!,
+                            compact: true,
+                          )
+                        : PlatformBadge(
+                            platform: recipe.sourcePlatform,
+                            compact: true,
+                          ),
                   ),
                   Positioned(
                     top: 8,

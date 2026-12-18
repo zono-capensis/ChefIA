@@ -93,6 +93,10 @@ class RecipeSchema(BaseModel):
     prepTimeMinutes: int = Field(..., ge=0)
     cookTimeMinutes: int = Field(..., ge=0)
     category: RecipeCategory
+    region: str | None = Field(
+        default=None,
+        description="País o región culinaria (ej. 'Colombia', 'Perú', 'México').",
+    )
     ingredients: list[IngredientSchema] = Field(..., min_length=1)
     instructions: list[str] = Field(..., min_length=1)
     nutrition: NutritionInfoSchema

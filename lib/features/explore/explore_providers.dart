@@ -10,15 +10,23 @@ import '../../core/utils/text_normalizer.dart';
 import '../importer/data/recipe_import_service.dart';
 import '../importer/importer_providers.dart';
 import '../pantry/pantry_provider.dart';
+import 'data/latam_recipe_catalog.dart';
 import 'data/recipe_api_mapper.dart';
 import 'data/recipe_search_repository.dart';
 import 'data/remote_recipe_repository.dart';
 
-/// Repository provider for remote recipe search (Spoonacular + TheMealDB fallback).
+/// Singleton lazy-loaded catalog for `assets/recipes/latam_recipes.json`.
+final latamRecipeCatalogProvider = Provider<LatamRecipeCatalog>(
+  (ref) => LatamRecipeCatalog(),
+);
+
+/// Repository provider for hybrid recipe search (Latam 200-recipe JSON + Spoonacular + TheMealDB).
 final recipeSearchRepositoryProvider = Provider<RecipeSearchRepository>((ref) {
   final converter = ref.watch(unitConverterProvider);
+  final latamCatalog = ref.watch(latamRecipeCatalogProvider);
   return RemoteRecipeRepository(
     mapper: RecipeApiMapper(converter: converter),
+    latamCatalog: latamCatalog,
   );
 });
 
@@ -185,7 +193,7 @@ class ExploreRemoteNotifier extends Notifier<ExploreRemoteState> {
       if (trimmedQuery.isEmpty &&
           selectedCategory == 'Todas' &&
           pantryItems.isEmpty) {
-        fetched = await repository.getRandomRecipes(limit: 8);
+        fetched = await repository.getRandomRecipes(limit: 14);
       } else {
         fetched = await repository.searchRecipes(
           query: trimmedQuery.isEmpty ? null : trimmedQuery,
@@ -343,6 +351,9 @@ final exploreSectionsProvider = Provider<ExploreRecipeSections>((ref) {
     final matchesCategoryText = TextNormalizer.normalize(
       recipe.category,
     ).contains(normalizedQuery);
+    final matchesRegion = TextNormalizer.normalize(
+      recipe.region ?? '',
+    ).contains(normalizedQuery);
     final matchesIngredient = recipe.ingredients.any(
       (i) => TextNormalizer.normalize(i.name).contains(normalizedQuery),
     );
@@ -353,6 +364,7 @@ final exploreSectionsProvider = Provider<ExploreRecipeSections>((ref) {
     return matchesTitle ||
         matchesDescription ||
         matchesCategoryText ||
+        matchesRegion ||
         matchesIngredient ||
         matchesPlatform;
   }

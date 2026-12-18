@@ -55,4 +55,6 @@ android/key.properties
 # Python backend
 backend/.venv/
 backend/venv/
+backend/cache/*.json
+backend/cache/*.tmp
 __pycache__/

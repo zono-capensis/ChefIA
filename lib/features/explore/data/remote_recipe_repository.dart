@@ -3,15 +3,19 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 
 import '../../../core/models/models.dart';
+import '../../../core/utils/text_normalizer.dart';
+import 'latam_recipe_catalog.dart';
 import 'recipe_api_mapper.dart';
 import 'recipe_search_repository.dart';
 
-/// Real remote recipe repository backed by Spoonacular API (when `SPOONACULAR_API_KEY`
-/// is provided via `--dart-define`) with automatic free fallback to TheMealDB.
+/// Hybrid recipe repository that searches the local bundled 200-recipe Latam catalog
+/// first, then enriches with Spoonacular API (when `SPOONACULAR_API_KEY` is provided
+/// via `--dart-define`) or automatic free fallback to TheMealDB.
 class RemoteRecipeRepository implements RecipeSearchRepository {
   RemoteRecipeRepository({
     Dio? dio,
     RecipeApiMapper? mapper,
+    LatamRecipeCatalog? latamCatalog,
     String? spoonacularApiKey,
   }) : _dio =
            dio ??
@@ -22,6 +26,7 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
              ),
            ),
        _mapper = mapper ?? const RecipeApiMapper(),
+       _latamCatalog = latamCatalog ?? LatamRecipeCatalog(),
        _spoonacularApiKey =
            spoonacularApiKey ??
            const String.fromEnvironment('SPOONACULAR_API_KEY');
@@ -40,6 +45,7 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
 
   final Dio _dio;
   final RecipeApiMapper _mapper;
+  final LatamRecipeCatalog _latamCatalog;
   final String _spoonacularApiKey;
   final Random _random = Random();
 
@@ -55,37 +61,66 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
     List<String>? pantryIngredients,
     int page = 1,
   }) async {
-    if (_canUseSpoonacular) {
-      try {
-        return await _searchSpoonacular(
+    // 1. Search bundled 200-recipe Colombia + Latam catalog first (fast, offline, accent-insensitive).
+    final localLatam = await _latamCatalog.search(
+      query: query,
+      category: category,
+      pantryIngredients: pantryIngredients,
+      limit: 20,
+    );
+
+    // 2. Enrich with Spoonacular or TheMealDB (gracefully falling back to local Latam if offline).
+    List<Recipe> remote = const [];
+    try {
+      if (_canUseSpoonacular) {
+        try {
+          remote = await _searchSpoonacular(
+            query: query,
+            category: category,
+            pantryIngredients: pantryIngredients,
+            page: page,
+          );
+        } on DioException catch (e) {
+          if (_shouldFallbackFromSpoonacular(e)) {
+            _spoonacularQuotaExhausted = true;
+            remote = await _searchTheMealDb(
+              query: query,
+              category: category,
+              pantryIngredients: pantryIngredients,
+              page: page,
+            );
+          } else {
+            throw _toSearchException(e);
+          }
+        }
+      } else {
+        remote = await _searchTheMealDb(
           query: query,
           category: category,
           pantryIngredients: pantryIngredients,
           page: page,
         );
-      } on DioException catch (e) {
-        if (_shouldFallbackFromSpoonacular(e)) {
-          _spoonacularQuotaExhausted = true;
-        } else {
-          throw _toSearchException(e);
-        }
       }
+    } on DioException catch (e) {
+      if (localLatam.isNotEmpty) {
+        return localLatam;
+      }
+      throw _toSearchException(e);
+    } on RecipeSearchException {
+      if (localLatam.isNotEmpty) {
+        return localLatam;
+      }
+      rethrow;
     }
 
-    try {
-      return await _searchTheMealDb(
-        query: query,
-        category: category,
-        pantryIngredients: pantryIngredients,
-        page: page,
-      );
-    } on DioException catch (e) {
-      throw _toSearchException(e);
-    }
+    return _mergeWithoutDuplicates(localLatam, remote);
   }
 
   @override
   Future<Recipe?> getRecipeById(String id) async {
+    final localMatch = await _latamCatalog.getById(id);
+    if (localMatch != null) return localMatch;
+
     try {
       if (id.startsWith('sp_') && _canUseSpoonacular) {
         final numericId = id.substring(3);
@@ -126,50 +161,95 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
 
   @override
   Future<List<Recipe>> getRandomRecipes({int limit = 10}) async {
-    if (_canUseSpoonacular) {
-      try {
-        final response = await _dio.get<Map<String, dynamic>>(
-          '$_spoonacularBaseUrl/recipes/random',
-          queryParameters: {
-            'apiKey': _spoonacularApiKey,
-            'number': limit.clamp(1, 20),
-            'includeNutrition': true,
-          },
-        );
-        final list = response.data?['recipes'] as List<dynamic>? ?? const [];
-        return list
-            .whereType<Map<String, dynamic>>()
-            .map(_mapper.fromSpoonacular)
-            .whereType<Recipe>()
-            .toList();
-      } on DioException catch (e) {
-        if (_shouldFallbackFromSpoonacular(e)) {
-          _spoonacularQuotaExhausted = true;
-        } else {
-          throw _toSearchException(e);
-        }
-      }
-    }
+    // Always include a varied mix of Colombian + Latam recipes in Explore discovery.
+    final latamMix = await _latamCatalog.getVariedRecipes(
+      limit: (limit * 0.6).ceil().clamp(1, limit),
+      random: _random,
+    );
+
+    final remoteTarget = (limit - latamMix.length).clamp(4, limit);
+    List<Recipe> remote = const [];
 
     try {
-      // Fetching by a curated starting letter returns full meals (ingredients + steps) in 1 request.
-      final letter =
-          _curatedBrowseLetters[_random.nextInt(_curatedBrowseLetters.length)];
-      final response = await _dio.get<Map<String, dynamic>>(
-        '$_theMealDbBaseUrl/search.php',
-        queryParameters: {'f': letter},
-      );
-      final rawMeals = response.data?['meals'] as List<dynamic>? ?? const [];
-      final recipes = rawMeals
-          .whereType<Map<String, dynamic>>()
-          .map(_mapper.fromTheMealDb)
-          .whereType<Recipe>()
-          .toList();
-      recipes.shuffle(_random);
-      return recipes.take(limit).toList();
+      if (_canUseSpoonacular) {
+        try {
+          final response = await _dio.get<Map<String, dynamic>>(
+            '$_spoonacularBaseUrl/recipes/random',
+            queryParameters: {
+              'apiKey': _spoonacularApiKey,
+              'number': remoteTarget.clamp(1, 20),
+              'includeNutrition': true,
+            },
+          );
+          final list = response.data?['recipes'] as List<dynamic>? ?? const [];
+          remote = list
+              .whereType<Map<String, dynamic>>()
+              .map(_mapper.fromSpoonacular)
+              .whereType<Recipe>()
+              .toList();
+        } on DioException catch (e) {
+          if (_shouldFallbackFromSpoonacular(e)) {
+            _spoonacularQuotaExhausted = true;
+            remote = await _fetchRandomTheMealDb(remoteTarget);
+          } else {
+            throw _toSearchException(e);
+          }
+        }
+      } else {
+        remote = await _fetchRandomTheMealDb(remoteTarget);
+      }
     } on DioException catch (e) {
+      if (latamMix.isNotEmpty) {
+        return latamMix;
+      }
       throw _toSearchException(e);
+    } on RecipeSearchException {
+      if (latamMix.isNotEmpty) {
+        return latamMix;
+      }
+      rethrow;
     }
+
+    return _mergeWithoutDuplicates(latamMix, remote).take(limit).toList();
+  }
+
+  Future<List<Recipe>> _fetchRandomTheMealDb(int limit) async {
+    final letter =
+        _curatedBrowseLetters[_random.nextInt(_curatedBrowseLetters.length)];
+    final response = await _dio.get<Map<String, dynamic>>(
+      '$_theMealDbBaseUrl/search.php',
+      queryParameters: {'f': letter},
+    );
+    final rawMeals = response.data?['meals'] as List<dynamic>? ?? const [];
+    final recipes = rawMeals
+        .whereType<Map<String, dynamic>>()
+        .map(_mapper.fromTheMealDb)
+        .whereType<Recipe>()
+        .toList();
+    recipes.shuffle(_random);
+    return recipes.take(limit).toList();
+  }
+
+  static List<Recipe> _mergeWithoutDuplicates(
+    List<Recipe> primary,
+    List<Recipe> secondary,
+  ) {
+    final merged = <Recipe>[];
+    final seenIds = <String>{};
+    final seenTitles = <String>{};
+
+    for (final recipe in [...primary, ...secondary]) {
+      final normTitle = TextNormalizer.normalize(recipe.title);
+      if (seenIds.contains(recipe.id) || seenTitles.contains(normTitle)) {
+        continue;
+      }
+      seenIds.add(recipe.id);
+      if (normTitle.isNotEmpty) {
+        seenTitles.add(normTitle);
+      }
+      merged.add(recipe);
+    }
+    return merged;
   }
 
   Future<List<Recipe>> _searchSpoonacular({

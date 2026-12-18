@@ -15,6 +15,7 @@ class Recipe {
     required this.prepTimeMinutes,
     required this.cookTimeMinutes,
     required this.category,
+    this.region,
     required this.ingredients,
     required this.instructions,
     required this.nutrition,
@@ -30,6 +31,7 @@ class Recipe {
   final int prepTimeMinutes;
   final int cookTimeMinutes;
   final String category;
+  final String? region;
   final List<Ingredient> ingredients;
   final List<String> instructions;
   final NutritionInfo nutrition;
@@ -47,6 +49,7 @@ class Recipe {
     int? prepTimeMinutes,
     int? cookTimeMinutes,
     String? category,
+    String? region,
     List<Ingredient>? ingredients,
     List<String>? instructions,
     NutritionInfo? nutrition,
@@ -62,6 +65,7 @@ class Recipe {
       prepTimeMinutes: prepTimeMinutes ?? this.prepTimeMinutes,
       cookTimeMinutes: cookTimeMinutes ?? this.cookTimeMinutes,
       category: category ?? this.category,
+      region: region ?? this.region,
       ingredients: ingredients ?? this.ingredients,
       instructions: instructions ?? this.instructions,
       nutrition: nutrition ?? this.nutrition,
@@ -79,6 +83,7 @@ class Recipe {
     'prepTimeMinutes': prepTimeMinutes,
     'cookTimeMinutes': cookTimeMinutes,
     'category': category,
+    if (region != null && region!.isNotEmpty) 'region': region,
     'ingredients': ingredients.map((e) => e.toJson()).toList(),
     'instructions': instructions,
     'nutrition': nutrition.toJson(),
@@ -107,6 +112,9 @@ class Recipe {
       prepTimeMinutes: (json['prepTimeMinutes'] as num?)?.toInt() ?? 0,
       cookTimeMinutes: (json['cookTimeMinutes'] as num?)?.toInt() ?? 0,
       category: json['category'] as String? ?? 'Almuerzos',
+      region: (json['region'] as String?)?.trim().isNotEmpty == true
+          ? (json['region'] as String).trim()
+          : null,
       ingredients: rawIngredients
           .whereType<Map<String, dynamic>>()
           .map(Ingredient.fromJson)
