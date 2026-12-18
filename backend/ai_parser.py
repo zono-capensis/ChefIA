@@ -176,7 +176,7 @@ def _get_api_key_and_model() -> tuple[str, str]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise MissingApiKeyError(
-            "Falta configurar GEMINI_API_KEY en el archivo backend/.env."
+            "Falta configurar la variable de entorno GEMINI_API_KEY."
         )
     model_name = (
         os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip()

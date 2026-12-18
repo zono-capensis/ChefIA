@@ -49,13 +49,17 @@ class GeneratedRecipeCache:
             self._store = {}
 
     def _save_to_disk(self) -> None:
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = self._path.with_suffix(".json.tmp")
-        tmp_path.write_text(
-            json.dumps(self._store, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-        tmp_path.replace(self._path)
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path = self._path.with_suffix(".json.tmp")
+            tmp_path.write_text(
+                json.dumps(self._store, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            tmp_path.replace(self._path)
+        except OSError:
+            # En entornos efímeros o de solo lectura mantenemos el caché en memoria.
+            pass
 
     def get(self, raw_query: str) -> RecipeSchema | None:
         key = normalize_cache_query(raw_query)
@@ -102,13 +106,17 @@ class AdaptedRecipeCache:
             self._store = {}
 
     def _save_to_disk(self) -> None:
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = self._path.with_suffix(".json.tmp")
-        tmp_path.write_text(
-            json.dumps(self._store, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-        tmp_path.replace(self._path)
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path = self._path.with_suffix(".json.tmp")
+            tmp_path.write_text(
+                json.dumps(self._store, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            tmp_path.replace(self._path)
+        except OSError:
+            # En entornos efímeros o de solo lectura mantenemos el caché en memoria.
+            pass
 
     @staticmethod
     def build_key(recipe_id: str, recipe_title: str, target_diet: str) -> str:

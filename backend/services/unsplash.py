@@ -70,13 +70,17 @@ class UnsplashCache:
             self._store = {}
 
     def _save(self) -> None:
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = self._path.with_suffix(".json.tmp")
-        tmp_path.write_text(
-            json.dumps(self._store, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-        tmp_path.replace(self._path)
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path = self._path.with_suffix(".json.tmp")
+            tmp_path.write_text(
+                json.dumps(self._store, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            tmp_path.replace(self._path)
+        except OSError:
+            # Si el disco no permite escritura, conservamos el caché en memoria.
+            pass
 
     def has_key(self, query: str) -> bool:
         key = _normalize_query_key(query)

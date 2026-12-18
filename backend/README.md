@@ -95,3 +95,21 @@ Para poblar progresivamente el catálogo semilla por tandas (respetando el lími
 ```bash
 python scripts/populate_unsplash_images.py --limit 40 --delay 1.2
 ```
+
+## Despliegue en Render
+
+El repositorio incluye `backend/Procfile` y un Blueprint `render.yaml` en la raíz del proyecto listos para **Render**.
+
+### Opción 1: Blueprint (`render.yaml`)
+1. En Render, crea un **New Blueprint Instance** conectando este repositorio.
+2. Render detectará `render.yaml` (`rootDir: backend`, `healthCheckPath: /health`).
+3. Completa las variables de entorno secretas en el panel:
+   - `GEMINI_API_KEY` (obligatoria)
+   - `UNSPLASH_ACCESS_KEY` (opcional, para fotos automáticas en `/generate`)
+
+### Opción 2: Web Service manual
+- **Root Directory**: `backend`
+- **Build Command**: `pip install -r requirements.txt`
+- **Start Command**: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- **Health Check Path**: `/health`
+- **Environment Variables**: `GEMINI_API_KEY`, `UNSPLASH_ACCESS_KEY` (no se requiere archivo `.env` físico).

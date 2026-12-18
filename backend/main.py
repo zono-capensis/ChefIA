@@ -1,13 +1,20 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from ai_parser import (
+# Carga backend/.env únicamente si existe en desarrollo local, sin sobrescribir
+# variables de entorno inyectadas por la plataforma (por ejemplo, Render).
+_ENV_FILE = Path(__file__).resolve().parent / ".env"
+if _ENV_FILE.is_file():
+    load_dotenv(dotenv_path=_ENV_FILE, override=False)
+
+from ai_parser import (  # noqa: E402
     AIParserError,
     AIServiceBusyError,
     MissingApiKeyError,
@@ -17,14 +24,14 @@ from ai_parser import (
     parse_recipe_with_gemini,
     translate_recipe_with_gemini,
 )
-from extractor import (
+from extractor import (  # noqa: E402
     UnsupportedPlatformError,
     VideoExtractionError,
     detect_platform,
     extract_video_content,
 )
-from recipe_cache import AdaptedRecipeCache, GeneratedRecipeCache
-from schemas import (
+from recipe_cache import AdaptedRecipeCache, GeneratedRecipeCache  # noqa: E402
+from schemas import (  # noqa: E402
     AdaptRequest,
     AdaptResponse,
     ExtractRequest,
@@ -33,8 +40,9 @@ from schemas import (
     RecipeSchema,
 )
 
-# Load backend/.env if present without overriding real environment variables.
-load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
+# Variables de entorno leídas directamente desde os.environ (Render las inyecta sin .env físico).
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+UNSPLASH_ACCESS_KEY: str = os.getenv("UNSPLASH_ACCESS_KEY", "").strip()
 
 generated_recipe_cache = GeneratedRecipeCache()
 adapted_recipe_cache = AdaptedRecipeCache()
