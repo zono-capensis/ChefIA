@@ -35,4 +35,52 @@ class Recipe {
   final NutritionInfo nutrition;
 
   int get totalTimeMinutes => prepTimeMinutes + cookTimeMinutes;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'description': description,
+    'imageUrl': imageUrl,
+    'sourceUrl': sourceUrl,
+    'sourcePlatform': sourcePlatform.name,
+    'servings': servings,
+    'prepTimeMinutes': prepTimeMinutes,
+    'cookTimeMinutes': cookTimeMinutes,
+    'category': category,
+    'ingredients': ingredients.map((e) => e.toJson()).toList(),
+    'instructions': instructions,
+    'nutrition': nutrition.toJson(),
+  };
+
+  factory Recipe.fromJson(Map<String, dynamic> json) {
+    final platformName = json['sourcePlatform'] as String? ?? 'manual';
+    final platform = SourcePlatform.values.firstWhere(
+      (value) => value.name == platformName,
+      orElse: () => SourcePlatform.manual,
+    );
+
+    final rawIngredients = json['ingredients'] as List<dynamic>? ?? const [];
+    final rawInstructions = json['instructions'] as List<dynamic>? ?? const [];
+    final rawNutrition =
+        json['nutrition'] as Map<String, dynamic>? ?? const <String, dynamic>{};
+
+    return Recipe(
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      imageUrl: json['imageUrl'] as String? ?? '',
+      sourceUrl: json['sourceUrl'] as String? ?? '',
+      sourcePlatform: platform,
+      servings: (json['servings'] as num?)?.toInt() ?? 1,
+      prepTimeMinutes: (json['prepTimeMinutes'] as num?)?.toInt() ?? 0,
+      cookTimeMinutes: (json['cookTimeMinutes'] as num?)?.toInt() ?? 0,
+      category: json['category'] as String? ?? 'Almuerzos',
+      ingredients: rawIngredients
+          .whereType<Map<String, dynamic>>()
+          .map(Ingredient.fromJson)
+          .toList(),
+      instructions: rawInstructions.map((e) => e.toString()).toList(),
+      nutrition: NutritionInfo.fromJson(rawNutrition),
+    );
+  }
 }

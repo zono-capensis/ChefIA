@@ -1,0 +1,109 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/models.dart';
+
+/// Synchronous access to SharedPreferences initialized in `main()` (or overridden in tests).
+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
+  throw UnimplementedError(
+    'sharedPreferencesProvider must be overridden in ProviderScope.',
+  );
+});
+
+/// Persists offline app data (favorites, custom/imported recipes, pantry, and preferences).
+class LocalStorageService {
+  const LocalStorageService(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  static const _savedRecipeIdsKey = 'chefia_saved_recipe_ids_v1';
+  static const _customRecipesKey = 'chefia_custom_recipes_v1';
+  static const _pantryItemsKey = 'chefia_pantry_items_v1';
+  static const _themeModeKey = 'chefia_theme_mode_v1';
+  static const _defaultUnitKey = 'chefia_default_unit_v1';
+
+  // --- Saved/Favorite Recipe IDs ---
+
+  /// Returns `null` if the user has never persisted favorites yet.
+  Set<String>? loadSavedRecipeIds() {
+    final stored = _prefs.getStringList(_savedRecipeIdsKey);
+    if (stored == null) return null;
+    return stored.toSet();
+  }
+
+  Future<void> saveSavedRecipeIds(Set<String> ids) async {
+    await _prefs.setStringList(_savedRecipeIdsKey, ids.toList());
+  }
+
+  // --- Custom / Imported Recipes ---
+
+  List<Recipe> loadCustomRecipes() {
+    final rawList = _prefs.getStringList(_customRecipesKey);
+    if (rawList == null || rawList.isEmpty) return const [];
+
+    final recipes = <Recipe>[];
+    for (final raw in rawList) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          final recipe = Recipe.fromJson(decoded);
+          if (recipe.id.isNotEmpty) {
+            recipes.add(recipe);
+          }
+        }
+      } catch (_) {
+        // Ignore malformed local entries rather than crashing startup.
+      }
+    }
+    return recipes;
+  }
+
+  Future<void> saveCustomRecipes(List<Recipe> recipes) async {
+    final encoded = recipes.map((recipe) => jsonEncode(recipe.toJson())).toList();
+    await _prefs.setStringList(_customRecipesKey, encoded);
+  }
+
+  // --- Pantry Items ---
+
+  List<String> loadPantryItems() {
+    return List<String>.from(_prefs.getStringList(_pantryItemsKey) ?? const []);
+  }
+
+  Future<void> savePantryItems(List<String> items) async {
+    await _prefs.setStringList(_pantryItemsKey, items);
+  }
+
+  // --- Settings ---
+
+  ThemeMode loadThemeMode() {
+    final raw = _prefs.getString(_themeModeKey);
+    return ThemeMode.values.firstWhere(
+      (mode) => mode.name == raw,
+      orElse: () => ThemeMode.system,
+    );
+  }
+
+  Future<void> saveThemeMode(ThemeMode mode) async {
+    await _prefs.setString(_themeModeKey, mode.name);
+  }
+
+  MeasurementUnit loadDefaultUnit() {
+    final raw = _prefs.getString(_defaultUnitKey);
+    return MeasurementUnit.values.firstWhere(
+      (unit) => unit.name == raw,
+      orElse: () => MeasurementUnit.cups,
+    );
+  }
+
+  Future<void> saveDefaultUnit(MeasurementUnit unit) async {
+    await _prefs.setString(_defaultUnitKey, unit.name);
+  }
+}
+
+final localStorageServiceProvider = Provider<LocalStorageService>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return LocalStorageService(prefs);
+});

@@ -19,6 +19,26 @@ class Ingredient {
   final String metricUnit;
   final bool optional;
 
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'amount': amount,
+    'unit': unit,
+    'metricAmount': metricAmount,
+    'metricUnit': metricUnit,
+    'optional': optional,
+  };
+
+  factory Ingredient.fromJson(Map<String, dynamic> json) {
+    return Ingredient(
+      name: json['name'] as String? ?? '',
+      amount: (json['amount'] as num?)?.toDouble() ?? 0,
+      unit: json['unit'] as String? ?? '',
+      metricAmount: (json['metricAmount'] as num?)?.toDouble() ?? 0,
+      metricUnit: json['metricUnit'] as String? ?? 'g',
+      optional: json['optional'] as bool? ?? false,
+    );
+  }
+
   /// Formats the ingredient amount cleanly for either unit system.
   String formatQuantity(MeasurementUnit preferredUnit) {
     if (preferredUnit == MeasurementUnit.metric) {

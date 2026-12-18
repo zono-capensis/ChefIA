@@ -164,7 +164,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   title: const Text('ChefIA'),
                   subtitle: const Text(
-                    'Fase 1 · Arquitectura base con datos de ejemplo',
+                    'Fase 2 · Motor de Cocina Offline',
                   ),
                   trailing: Text(
                     'v1.0.0',
@@ -176,12 +176,12 @@ class SettingsScreen extends ConsumerWidget {
                 const Divider(),
                 ListTile(
                   leading: Icon(
-                    Icons.info_outline_rounded,
-                    color: colorScheme.onSurfaceVariant,
+                    Icons.offline_pin_outlined,
+                    color: colorScheme.secondary,
                   ),
-                  title: const Text('Almacenamiento temporal'),
+                  title: const Text('Almacenamiento local activo'),
                   subtitle: const Text(
-                    'Las recetas guardadas y ajustes viven en memoria durante esta fase.',
+                    'Tus recetas guardadas, Mi Despensa y ajustes se conservan en el dispositivo.',
                   ),
                 ),
               ],

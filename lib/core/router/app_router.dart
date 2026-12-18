@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/explore/explore_screen.dart';
 import '../../features/importer/importer_screen.dart';
+import '../../features/pantry/pantry_screen.dart';
 import '../../features/recipe_detail/recipe_detail_screen.dart';
 import '../../features/saved/saved_recipes_screen.dart';
 import '../../features/settings/settings_screen.dart';
@@ -69,6 +70,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final heroTag = state.extra is String ? state.extra as String : null;
           return RecipeDetailScreen(recipeId: id, heroTag: heroTag);
         },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/pantry',
+        name: 'pantry',
+        builder: (context, state) => const PantryScreen(),
       ),
     ],
   );

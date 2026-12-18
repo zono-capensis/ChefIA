@@ -6,6 +6,7 @@ import '../../core/providers/recipes_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/widgets/platform_badge.dart';
 import '../../core/widgets/recipe_image.dart';
+import '../pantry/pantry_provider.dart';
 
 class RecipeDetailScreen extends ConsumerStatefulWidget {
   const RecipeDetailScreen({
@@ -22,7 +23,11 @@ class RecipeDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
+  static const int _minServings = 1;
+  static const int _maxServings = 24;
+
   MeasurementUnit? _selectedUnitOverride;
+  int? _targetServings;
   final Set<int> _checkedIngredients = {};
   final Set<int> _completedSteps = {};
 
@@ -50,9 +55,22 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       settingsProvider.select((settings) => settings.defaultUnit),
     );
     final activeUnit = _selectedUnitOverride ?? defaultUnit;
+    final activeServings = (_targetServings ?? recipe.servings).clamp(
+      _minServings,
+      _maxServings,
+    );
+    final converter = ref.watch(unitConverterProvider);
+    final pantryItems = ref.watch(pantryProvider);
+    final pantryMatchCount = countRecipePantryMatches(recipe, pantryItems);
     final isSaved = ref.watch(
       savedRecipeIdsProvider.select((ids) => ids.contains(recipe.id)),
     );
+
+    void updateServings(int next) {
+      final clamped = next.clamp(_minServings, _maxServings);
+      if (clamped == activeServings) return;
+      setState(() => _targetServings = clamped);
+    }
 
     void toggleSave() {
       ref.read(savedRecipeIdsProvider.notifier).toggle(recipe.id);
@@ -68,6 +86,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           ),
         );
     }
+
+    final totalSteps = recipe.instructions.length;
+    final completedStepsCount = _completedSteps.length;
 
     return Scaffold(
       body: CustomScrollView(
@@ -194,7 +215,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                       _DetailChip(
                         icon: Icons.people_outline_rounded,
                         label:
-                            '${recipe.servings} ${recipe.servings == 1 ? 'porción' : 'porciones'}',
+                            '$activeServings ${activeServings == 1 ? 'porción' : 'porciones'}',
                       ),
                       PlatformBadge(platform: recipe.sourcePlatform),
                     ],
@@ -229,7 +250,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                               ),
                             ),
                             Text(
-                              '${recipe.ingredients.length} ingredientes · toca para marcar',
+                              pantryMatchCount > 0
+                                  ? '${recipe.ingredients.length} ingredientes · tienes $pantryMatchCount en tu despensa'
+                                  : '${recipe.ingredients.length} ingredientes · toca para marcar',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colorScheme.onSurfaceVariant,
                               ),
@@ -240,6 +263,16 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
+                  _ServingsScalerCard(
+                    activeServings: activeServings,
+                    originalServings: recipe.servings,
+                    minServings: _minServings,
+                    maxServings: _maxServings,
+                    onDecrement: () => updateServings(activeServings - 1),
+                    onIncrement: () => updateServings(activeServings + 1),
+                    onReset: () => updateServings(recipe.servings),
+                  ),
+                  const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
                     child: SegmentedButton<MeasurementUnit>(
@@ -273,6 +306,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                       itemBuilder: (context, index) {
                         final ingredient = recipe.ingredients[index];
                         final checked = _checkedIngredients.contains(index);
+                        final inPantry = isIngredientInPantry(
+                          ingredient.name,
+                          pantryItems,
+                        );
+                        final formattedQty = converter.formatIngredient(
+                          ingredient,
+                          preferredUnit: activeUnit,
+                          baseServings: recipe.servings,
+                          targetServings: activeServings,
+                        );
+
                         return InkWell(
                           onTap: () {
                             setState(() {
@@ -319,18 +363,71 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                                                   : colorScheme.onSurface,
                                             ),
                                       ),
-                                      if (ingredient.optional)
+                                      if (inPantry || ingredient.optional)
                                         Padding(
                                           padding: const EdgeInsets.only(
-                                            top: 2,
+                                            top: 4,
                                           ),
-                                          child: Text(
-                                            'Opcional',
-                                            style: theme.textTheme.labelSmall
-                                                ?.copyWith(
-                                                  color: colorScheme.tertiary,
-                                                  fontWeight: FontWeight.w600,
+                                          child: Wrap(
+                                            spacing: 6,
+                                            runSpacing: 4,
+                                            children: [
+                                              if (inPantry)
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 2,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: colorScheme
+                                                        .secondaryContainer,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          6,
+                                                        ),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Icon(
+                                                        Icons.kitchen_rounded,
+                                                        size: 12,
+                                                        color: colorScheme
+                                                            .onSecondaryContainer,
+                                                      ),
+                                                      const SizedBox(width: 4),
+                                                      Text(
+                                                        'En tu despensa',
+                                                        style: theme
+                                                            .textTheme
+                                                            .labelSmall
+                                                            ?.copyWith(
+                                                              color: colorScheme
+                                                                  .onSecondaryContainer,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                            ),
+                                                      ),
+                                                    ],
+                                                  ),
                                                 ),
+                                              if (ingredient.optional)
+                                                Text(
+                                                  'Opcional',
+                                                  style: theme
+                                                      .textTheme
+                                                      .labelSmall
+                                                      ?.copyWith(
+                                                        color: colorScheme
+                                                            .tertiary,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                ),
+                                            ],
                                           ),
                                         ),
                                     ],
@@ -347,7 +444,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
-                                    ingredient.formatQuantity(activeUnit),
+                                    formattedQty,
                                     style: theme.textTheme.labelLarge?.copyWith(
                                       fontWeight: FontWeight.w700,
                                       color: colorScheme.primary,
@@ -362,17 +459,46 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  Text(
-                    'Preparación',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Preparación',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              '$completedStepsCount de $totalSteps pasos completados',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (completedStepsCount > 0)
+                        TextButton(
+                          onPressed: () {
+                            setState(() => _completedSteps.clear());
+                          },
+                          child: const Text('Reiniciar'),
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${recipe.instructions.length} pasos · toca un paso para marcarlo como listo',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: totalSteps == 0
+                          ? 0
+                          : completedStepsCount / totalSteps,
+                      minHeight: 6,
+                      backgroundColor: colorScheme.surfaceContainerHigh,
+                      color: colorScheme.secondary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -433,15 +559,49 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: Text(
-                                    stepText,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      height: 1.45,
-                                      color: isDone
-                                          ? colorScheme.onSurfaceVariant
-                                          : colorScheme.onSurface,
-                                    ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Paso ${index + 1}',
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: isDone
+                                                  ? colorScheme.secondary
+                                                  : colorScheme.primary,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        stepText,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              height: 1.45,
+                                              decoration: isDone
+                                                  ? TextDecoration.lineThrough
+                                                  : null,
+                                              color: isDone
+                                                  ? colorScheme.onSurfaceVariant
+                                                  : colorScheme.onSurface,
+                                            ),
+                                      ),
+                                    ],
                                   ),
+                                ),
+                                const SizedBox(width: 8),
+                                Checkbox(
+                                  value: isDone,
+                                  onChanged: (_) {
+                                    setState(() {
+                                      if (!isDone) {
+                                        _completedSteps.add(index);
+                                      } else {
+                                        _completedSteps.remove(index);
+                                      }
+                                    });
+                                  },
                                 ),
                               ],
                             ),
@@ -471,6 +631,98 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ServingsScalerCard extends StatelessWidget {
+  const _ServingsScalerCard({
+    required this.activeServings,
+    required this.originalServings,
+    required this.minServings,
+    required this.maxServings,
+    required this.onDecrement,
+    required this.onIncrement,
+    required this.onReset,
+  });
+
+  final int activeServings;
+  final int originalServings;
+  final int minServings;
+  final int maxServings;
+  final VoidCallback onDecrement;
+  final VoidCallback onIncrement;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isScaled = activeServings != originalServings;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Icon(Icons.people_outline_rounded, color: colorScheme.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Porciones',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (isScaled)
+                    GestureDetector(
+                      onTap: onReset,
+                      child: Text(
+                        'Original: $originalServings · Restablecer',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    )
+                  else
+                    Text(
+                      'Ajusta las cantidades al instante',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            IconButton.filledTonal(
+              tooltip: 'Reducir porciones',
+              visualDensity: VisualDensity.compact,
+              onPressed: activeServings > minServings ? onDecrement : null,
+              icon: const Icon(Icons.remove_rounded),
+            ),
+            SizedBox(
+              width: 40,
+              child: Text(
+                '$activeServings',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            IconButton.filledTonal(
+              tooltip: 'Aumentar porciones',
+              visualDensity: VisualDensity.compact,
+              onPressed: activeServings < maxServings ? onIncrement : null,
+              icon: const Icon(Icons.add_rounded),
+            ),
+          ],
+        ),
       ),
     );
   }

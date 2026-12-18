@@ -13,6 +13,7 @@ class RecipeCard extends StatelessWidget {
     required this.onTap,
     required this.onToggleSave,
     this.heroTag,
+    this.pantryMatchCount = 0,
   });
 
   final Recipe recipe;
@@ -20,6 +21,7 @@ class RecipeCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onToggleSave;
   final String? heroTag;
+  final int pantryMatchCount;
 
   @override
   Widget build(BuildContext context) {
@@ -94,23 +96,67 @@ class RecipeCard extends StatelessWidget {
                   Positioned(
                     bottom: 10,
                     left: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primary,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        recipe.category,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: colorScheme.onPrimary,
+                    right: 10,
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colorScheme.primary,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            recipe.category,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: colorScheme.onPrimary,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (pantryMatchCount > 0) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colorScheme.secondary,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.kitchen_rounded,
+                                    size: 13,
+                                    color: colorScheme.onSecondary,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      pantryMatchCount == 1
+                                          ? 'Tienes 1 ingrediente'
+                                          : 'Tienes $pantryMatchCount ingredientes',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: colorScheme.onSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],

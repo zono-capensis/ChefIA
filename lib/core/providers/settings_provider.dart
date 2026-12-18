@@ -2,8 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/models.dart';
+import '../services/local_storage_service.dart';
 
-/// User preferences stored in memory for Phase 1.
+/// User preferences persisted offline via SharedPreferences.
 class AppSettings {
   const AppSettings({
     this.themeMode = ThemeMode.system,
@@ -26,14 +27,22 @@ class AppSettings {
 
 class SettingsNotifier extends Notifier<AppSettings> {
   @override
-  AppSettings build() => const AppSettings();
+  AppSettings build() {
+    final storage = ref.watch(localStorageServiceProvider);
+    return AppSettings(
+      themeMode: storage.loadThemeMode(),
+      defaultUnit: storage.loadDefaultUnit(),
+    );
+  }
 
   void setThemeMode(ThemeMode mode) {
     state = state.copyWith(themeMode: mode);
+    ref.read(localStorageServiceProvider).saveThemeMode(mode);
   }
 
   void setDefaultUnit(MeasurementUnit unit) {
     state = state.copyWith(defaultUnit: unit);
+    ref.read(localStorageServiceProvider).saveDefaultUnit(unit);
   }
 }
 
