@@ -5,7 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/providers/settings_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/services/local_storage_service.dart';
+import 'core/services/share_intent_service.dart';
 import 'core/theme/app_theme.dart';
+import 'features/importer/importer_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,11 +23,33 @@ Future<void> main() async {
   );
 }
 
-class ChefIaApp extends ConsumerWidget {
+class ChefIaApp extends ConsumerStatefulWidget {
   const ChefIaApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ChefIaApp> createState() => _ChefIaAppState();
+}
+
+class _ChefIaAppState extends ConsumerState<ChefIaApp> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(shareIntentServiceProvider).initialize(
+        onSharedUrl: _handleIncomingSharedUrl,
+      );
+    });
+  }
+
+  void _handleIncomingSharedUrl(String url) {
+    if (!mounted) return;
+    ref.read(appRouterProvider).go('/import');
+    ref.read(importerProvider.notifier).receiveSharedUrl(url, autoImport: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(
       settingsProvider.select((settings) => settings.themeMode),

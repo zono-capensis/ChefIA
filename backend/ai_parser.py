@@ -10,7 +10,7 @@ from google.genai import types
 from extractor import ExtractedVideoMetadata
 from schemas import GeminiRecipeExtraction, RecipeSchema
 
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 _SYSTEM_INSTRUCTION = """
 Eres ChefIA, un chef profesional y nutricionista especializado en estructurar recetas a partir de

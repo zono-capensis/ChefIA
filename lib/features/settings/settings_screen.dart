@@ -1,14 +1,104 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/constants/api_config.dart';
 import '../../core/models/measurement_unit.dart';
 import '../../core/providers/settings_provider.dart';
+import '../importer/importer_providers.dart';
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  late final TextEditingController _serverUrlController;
+  bool _testingConnection = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _serverUrlController = TextEditingController(
+      text: ref.read(settingsProvider).importApiBaseUrl,
+    );
+  }
+
+  @override
+  void dispose() {
+    _serverUrlController.dispose();
+    super.dispose();
+  }
+
+  void _saveServerUrl() {
+    final raw = _serverUrlController.text.trim();
+    if (raw.isNotEmpty &&
+        !raw.startsWith('http://') &&
+        !raw.startsWith('https://')) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'La URL debe comenzar con http:// o https:// (ej. http://192.168.1.10:8000).',
+            ),
+          ),
+        );
+      return;
+    }
+
+    ref.read(settingsProvider.notifier).setImportApiBaseUrl(raw);
+    final updated = ref.read(settingsProvider).importApiBaseUrl;
+    _serverUrlController.text = updated;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('URL del servidor guardada: $updated'),
+        ),
+      );
+  }
+
+  void _resetServerUrl() {
+    ref.read(settingsProvider.notifier).resetImportApiBaseUrl();
+    final defaultUrl = ref.read(settingsProvider).importApiBaseUrl;
+    _serverUrlController.text = defaultUrl;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('URL restablecida a $defaultUrl'),
+        ),
+      );
+  }
+
+  Future<void> _testConnection() async {
+    final candidateUrl = ApiConfig.normalizeBaseUrl(_serverUrlController.text);
+    setState(() => _testingConnection = true);
+    final ok = await ref
+        .read(recipeImportServiceProvider)
+        .checkHealth(candidateUrl);
+    if (!mounted) return;
+    setState(() => _testingConnection = false);
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? 'Conexión exitosa con $candidateUrl'
+                : 'No se pudo conectar a $candidateUrl/health',
+          ),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final settings = ref.watch(settingsProvider);
@@ -20,7 +110,7 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
         children: [
-          _SectionHeader(title: 'Apariencia'),
+          const _SectionHeader(title: 'Apariencia'),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -89,7 +179,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
-          _SectionHeader(title: 'Cocina y medidas'),
+          const _SectionHeader(title: 'Cocina y medidas'),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -153,7 +243,100 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
-          _SectionHeader(title: 'Acerca de ChefIA'),
+          const _SectionHeader(title: 'Servidor de importación (RecipeMe)'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.cloud_sync_outlined,
+                        color: colorScheme.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'URL del backend FastAPI',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              'Usa http://10.0.2.2:8000 en emulador Android o la IP Wi-Fi de tu PC (ej. http://192.168.1.20:8000).',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _serverUrlController,
+                    keyboardType: TextInputType.url,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _saveServerUrl(),
+                    decoration: const InputDecoration(
+                      labelText: 'URL del servidor',
+                      hintText: 'http://192.168.1.20:8000',
+                      prefixIcon: Icon(Icons.dns_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: _saveServerUrl,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 42),
+                        ),
+                        icon: const Icon(Icons.save_outlined, size: 18),
+                        label: const Text('Guardar URL'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _testingConnection ? null : _testConnection,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 42),
+                        ),
+                        icon: _testingConnection
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.network_check_rounded,
+                                size: 18,
+                              ),
+                        label: Text(
+                          _testingConnection ? 'Probando...' : 'Probar',
+                        ),
+                      ),
+                      if (settings.hasCustomImportApiUrl)
+                        TextButton(
+                          onPressed: _resetServerUrl,
+                          child: const Text('Restablecer'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const _SectionHeader(title: 'Acerca de ChefIA'),
           Card(
             child: Column(
               children: [
@@ -164,7 +347,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   title: const Text('ChefIA'),
                   subtitle: const Text(
-                    'Fase 3 · Buscador en línea y cocina offline',
+                    'Fase 5 · Extractor RecipeMe y Share Intent',
                   ),
                   trailing: Text(
                     'v1.0.0',

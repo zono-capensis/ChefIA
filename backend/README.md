@@ -1,6 +1,6 @@
 # ChefIA Backend Extractor ("RecipeMe")
 
-Microservicio en **FastAPI** que extrae metadatos y subtítulos de videos públicos de **YouTube, Instagram, TikTok y Facebook** usando `yt-dlp` (sin descargar el archivo de video) y estructura la receta en español con **Gemini API** (`gemini-2.5-flash`) compatible 1:1 con el modelo `Recipe` de la app Flutter.
+Microservicio en **FastAPI** que extrae metadatos y subtítulos de videos públicos de **YouTube, Instagram, TikTok y Facebook** usando `yt-dlp` (sin descargar el archivo de video) y estructura la receta en español con **Gemini API** (`gemini-3.5-flash-lite`) compatible 1:1 con el modelo `Recipe` de la app Flutter.
 
 ## Requisitos previos
 

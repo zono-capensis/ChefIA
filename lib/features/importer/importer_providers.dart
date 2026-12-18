@@ -1,52 +1,100 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/models.dart';
 import '../../core/providers/recipes_provider.dart';
+import '../../core/providers/settings_provider.dart';
+import 'data/recipe_import_service.dart';
 
-enum ImportStatus { idle, analyzing, success, error }
+/// Provider for the FastAPI recipe extractor client (easily overridable in tests).
+final recipeImportServiceProvider = Provider<RecipeImportService>(
+  (ref) => RecipeImportService(),
+);
+
+enum ImportStatus { idle, loading, review, error }
+
+enum ImportProgressStep {
+  analyzingLink,
+  extractingVideo,
+  parsingWithAi;
+
+  String get label => switch (this) {
+    ImportProgressStep.analyzingLink => 'Analizando enlace...',
+    ImportProgressStep.extractingVideo => 'Extrayendo información del video...',
+    ImportProgressStep.parsingWithAi =>
+      'Interpretando ingredientes y nutrición con IA...',
+  };
+}
 
 class ImporterState {
   const ImporterState({
     this.url = '',
     this.status = ImportStatus.idle,
+    this.progressStep = ImportProgressStep.analyzingLink,
     this.detectedPlatform,
-    this.importedRecipe,
+    this.draftRecipe,
     this.errorMessage,
+    this.isConnectionError = false,
+    this.receivedFromShare = false,
+    this.savedNotice = false,
   });
 
   final String url;
   final ImportStatus status;
+  final ImportProgressStep progressStep;
   final SourcePlatform? detectedPlatform;
-  final Recipe? importedRecipe;
+  final Recipe? draftRecipe;
   final String? errorMessage;
+  final bool isConnectionError;
+  final bool receivedFromShare;
+  final bool savedNotice;
 
   ImporterState copyWith({
     String? url,
     ImportStatus? status,
+    ImportProgressStep? progressStep,
     SourcePlatform? detectedPlatform,
     bool clearPlatform = false,
-    Recipe? importedRecipe,
-    bool clearRecipe = false,
+    Recipe? draftRecipe,
+    bool clearDraft = false,
     String? errorMessage,
     bool clearError = false,
+    bool? isConnectionError,
+    bool? receivedFromShare,
+    bool? savedNotice,
   }) {
     return ImporterState(
       url: url ?? this.url,
       status: status ?? this.status,
+      progressStep: progressStep ?? this.progressStep,
       detectedPlatform: clearPlatform
           ? null
           : (detectedPlatform ?? this.detectedPlatform),
-      importedRecipe: clearRecipe
-          ? null
-          : (importedRecipe ?? this.importedRecipe),
+      draftRecipe: clearDraft ? null : (draftRecipe ?? this.draftRecipe),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      isConnectionError: isConnectionError ?? this.isConnectionError,
+      receivedFromShare: receivedFromShare ?? this.receivedFromShare,
+      savedNotice: savedNotice ?? this.savedNotice,
     );
   }
 }
 
 class ImporterNotifier extends Notifier<ImporterState> {
+  Timer? _step2Timer;
+  Timer? _step3Timer;
+  int _activeRequestId = 0;
+  bool _disposed = false;
+
   @override
-  ImporterState build() => const ImporterState();
+  ImporterState build() {
+    _disposed = false;
+    ref.onDispose(() {
+      _disposed = true;
+      _cancelProgressTimers();
+    });
+    return const ImporterState();
+  }
 
   void updateUrl(String url) {
     final platform = SourcePlatform.detectFromUrl(url);
@@ -58,16 +106,42 @@ class ImporterNotifier extends Notifier<ImporterState> {
           ? ImportStatus.idle
           : state.status,
       clearError: true,
+      isConnectionError: false,
+      receivedFromShare: false,
     );
   }
 
-  Future<void> importMockRecipe() async {
+  /// Called when Android delivers a shared URL via `ACTION_SEND`.
+  void receiveSharedUrl(String sharedUrl, {bool autoImport = true}) {
+    final trimmed = sharedUrl.trim();
+    if (trimmed.isEmpty) return;
+
+    final platform = SourcePlatform.detectFromUrl(trimmed);
+    state = state.copyWith(
+      url: trimmed,
+      detectedPlatform: platform,
+      clearPlatform: platform == null,
+      status: ImportStatus.idle,
+      clearDraft: true,
+      clearError: true,
+      isConnectionError: false,
+      receivedFromShare: true,
+      savedNotice: false,
+    );
+
+    if (autoImport && platform != null) {
+      importRecipe();
+    }
+  }
+
+  Future<void> importRecipe() async {
     final trimmed = state.url.trim();
     if (trimmed.isEmpty) {
       state = state.copyWith(
         status: ImportStatus.error,
         errorMessage:
             'Pega primero un enlace de YouTube, Instagram, TikTok o Facebook.',
+        isConnectionError: false,
       );
       return;
     }
@@ -77,133 +151,115 @@ class ImporterNotifier extends Notifier<ImporterState> {
       state = state.copyWith(
         status: ImportStatus.error,
         errorMessage:
-            'Por ahora admitimos enlaces de YouTube, Instagram, TikTok o Facebook.',
+            'URL no soportada. Ingresa un enlace de YouTube, Instagram, TikTok o Facebook.',
+        isConnectionError: false,
       );
       return;
     }
 
+    _cancelProgressTimers();
+    final requestId = ++_activeRequestId;
+
     state = state.copyWith(
-      status: ImportStatus.analyzing,
+      status: ImportStatus.loading,
+      progressStep: ImportProgressStep.analyzingLink,
       detectedPlatform: platform,
       clearError: true,
-      clearRecipe: true,
+      clearDraft: true,
+      isConnectionError: false,
+      savedNotice: false,
     );
 
-    // Simulated extraction latency for Phase 1 mock UX.
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    _step2Timer = Timer(const Duration(milliseconds: 1100), () {
+      if (_disposed ||
+          requestId != _activeRequestId ||
+          state.status != ImportStatus.loading) {
+        return;
+      }
+      state = state.copyWith(progressStep: ImportProgressStep.extractingVideo);
+    });
 
-    final mockImported = _buildMockImportedRecipe(
-      platform: platform,
-      sourceUrl: trimmed,
-    );
+    _step3Timer = Timer(const Duration(milliseconds: 2800), () {
+      if (_disposed ||
+          requestId != _activeRequestId ||
+          state.status != ImportStatus.loading) {
+        return;
+      }
+      state = state.copyWith(progressStep: ImportProgressStep.parsingWithAi);
+    });
 
-    ref.read(recipesProvider.notifier).addRecipe(mockImported);
+    final baseUrl = ref.read(settingsProvider).importApiBaseUrl;
+    final service = ref.read(recipeImportServiceProvider);
 
+    try {
+      final extracted = await service.extractRecipe(
+        baseUrl: baseUrl,
+        url: trimmed,
+      );
+
+      if (_disposed || requestId != _activeRequestId) return;
+      _cancelProgressTimers();
+
+      ref.read(remoteRecipesCacheProvider.notifier).putAll([extracted]);
+
+      state = state.copyWith(
+        status: ImportStatus.review,
+        draftRecipe: extracted,
+        clearError: true,
+        isConnectionError: false,
+      );
+    } on RecipeImportException catch (error) {
+      if (_disposed || requestId != _activeRequestId) return;
+      _cancelProgressTimers();
+      state = state.copyWith(
+        status: ImportStatus.error,
+        errorMessage: error.message,
+        isConnectionError: error.isConnectionError,
+      );
+    } catch (_) {
+      if (_disposed || requestId != _activeRequestId) return;
+      _cancelProgressTimers();
+      state = state.copyWith(
+        status: ImportStatus.error,
+        errorMessage:
+            'Ocurrió un error inesperado al importar la receta. Inténtalo nuevamente.',
+        isConnectionError: false,
+      );
+    }
+  }
+
+  /// Updates the editable draft recipe (title, servings, ingredients).
+  void updateDraftRecipe(Recipe updated) {
+    if (state.status != ImportStatus.review) return;
+    ref.read(remoteRecipesCacheProvider.notifier).putAll([updated]);
     state = state.copyWith(
-      status: ImportStatus.success,
-      importedRecipe: mockImported,
+      draftRecipe: updated,
+      savedNotice: false,
     );
+  }
+
+  /// Persists the current draft recipe into Mis Recetas + local storage.
+  Recipe? saveDraftToLibrary() {
+    final draft = state.draftRecipe;
+    if (draft == null) return null;
+
+    ref.read(recipesProvider.notifier).addRecipe(draft);
+    ref.read(savedRecipeIdsProvider.notifier).save(draft.id);
+    state = state.copyWith(savedNotice: true);
+    return draft;
   }
 
   void reset() {
+    _cancelProgressTimers();
+    _activeRequestId++;
     state = const ImporterState();
   }
 
-  Recipe _buildMockImportedRecipe({
-    required SourcePlatform platform,
-    required String sourceUrl,
-  }) {
-    final id = 'importada-${platform.name}';
-    return Recipe(
-      id: id,
-      title: switch (platform) {
-        SourcePlatform.youtube => 'Pollo al Limón y Hierbas en Una Sola Sartén',
-        SourcePlatform.instagram =>
-          'Tostadas Crujientes de Aguacate y Huevo Pochado',
-        SourcePlatform.tiktok => 'Fideos Cremosos de Maní y Ajonjolí en 15 Min',
-        SourcePlatform.facebook => 'Empanadas Caseras de Carne Jugosa al Horno',
-        _ => 'Receta Importada con ChefIA',
-      },
-      description:
-          'Receta generada en modo demostración desde ${platform.label} con ingredientes normalizados a medidas caseras y métricas, pasos ordenados y tabla nutricional estimada.',
-      imageUrl: switch (platform) {
-        SourcePlatform.youtube =>
-          'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=1000&q=80',
-        SourcePlatform.instagram =>
-          'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=1000&q=80',
-        SourcePlatform.tiktok =>
-          'https://images.unsplash.com/photo-1552611052-33e04de081de?auto=format&fit=crop&w=1000&q=80',
-        _ =>
-          'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80',
-      },
-      sourceUrl: sourceUrl,
-      sourcePlatform: platform,
-      servings: 2,
-      prepTimeMinutes: 10,
-      cookTimeMinutes: 15,
-      category: 'Cenas',
-      ingredients: const [
-        Ingredient(
-          name: 'Ingrediente principal proteico',
-          amount: 1.5,
-          unit: 'tazas',
-          metricAmount: 300,
-          metricUnit: 'g',
-        ),
-        Ingredient(
-          name: 'Aceite de oliva virgen extra',
-          amount: 1.5,
-          unit: 'cdas',
-          metricAmount: 22,
-          metricUnit: 'ml',
-        ),
-        Ingredient(
-          name: 'Ajo fresco picado',
-          amount: 2,
-          unit: 'cdtas',
-          metricAmount: 10,
-          metricUnit: 'g',
-        ),
-        Ingredient(
-          name: 'Jugo de limón fresco',
-          amount: 2,
-          unit: 'cdas',
-          metricAmount: 30,
-          metricUnit: 'ml',
-        ),
-        Ingredient(
-          name: 'Caldo suave o agua tibia',
-          amount: 0.5,
-          unit: 'taza',
-          metricAmount: 120,
-          metricUnit: 'ml',
-        ),
-        Ingredient(
-          name: 'Hierbas frescas picadas (perejil o cilantro)',
-          amount: 3,
-          unit: 'cdas',
-          metricAmount: 12,
-          metricUnit: 'g',
-          optional: true,
-        ),
-      ],
-      instructions: const [
-        'Prepara todos los ingredientes y mide las porciones antes de encender el fuego.',
-        'Calienta el aceite de oliva en una sartén amplia a fuego medio-alto y dora el ingrediente principal por ambos lados.',
-        'Baja el fuego, añade el ajo picado y sofríe 45 segundos sin dejar que se queme.',
-        'Desglasa con el jugo de limón y el caldo, dejando reducir 4 minutos hasta lograr una salsa ligera.',
-        'Sirve caliente y termina con hierbas frescas picadas al gusto.',
-      ],
-      nutrition: const NutritionInfo(
-        calories: 430,
-        proteinG: 31.0,
-        carbsG: 24.5,
-        fatG: 21.8,
-        fiberG: 4.2,
-        sugarG: 3.9,
-        sodiumMg: 490,
-      ),
-    );
+  void _cancelProgressTimers() {
+    _step2Timer?.cancel();
+    _step2Timer = null;
+    _step3Timer?.cancel();
+    _step3Timer = null;
   }
 }
 

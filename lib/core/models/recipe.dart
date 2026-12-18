@@ -36,6 +36,38 @@ class Recipe {
 
   int get totalTimeMinutes => prepTimeMinutes + cookTimeMinutes;
 
+  Recipe copyWith({
+    String? id,
+    String? title,
+    String? description,
+    String? imageUrl,
+    String? sourceUrl,
+    SourcePlatform? sourcePlatform,
+    int? servings,
+    int? prepTimeMinutes,
+    int? cookTimeMinutes,
+    String? category,
+    List<Ingredient>? ingredients,
+    List<String>? instructions,
+    NutritionInfo? nutrition,
+  }) {
+    return Recipe(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      imageUrl: imageUrl ?? this.imageUrl,
+      sourceUrl: sourceUrl ?? this.sourceUrl,
+      sourcePlatform: sourcePlatform ?? this.sourcePlatform,
+      servings: servings ?? this.servings,
+      prepTimeMinutes: prepTimeMinutes ?? this.prepTimeMinutes,
+      cookTimeMinutes: cookTimeMinutes ?? this.cookTimeMinutes,
+      category: category ?? this.category,
+      ingredients: ingredients ?? this.ingredients,
+      instructions: instructions ?? this.instructions,
+      nutrition: nutrition ?? this.nutrition,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,

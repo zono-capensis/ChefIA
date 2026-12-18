@@ -1,0 +1,157 @@
+import 'package:dio/dio.dart';
+
+import '../../../core/constants/api_config.dart';
+import '../../../core/models/models.dart';
+
+/// User-facing Spanish exception raised during recipe extraction from the backend.
+class RecipeImportException implements Exception {
+  const RecipeImportException(
+    this.message, {
+    this.statusCode,
+    this.isConnectionError = false,
+  });
+
+  final String message;
+  final int? statusCode;
+  final bool isConnectionError;
+
+  @override
+  String toString() => 'RecipeImportException($statusCode): $message';
+}
+
+/// Client for ChefIA's FastAPI RecipeMe backend (`POST /extract`, `GET /health`).
+class RecipeImportService {
+  RecipeImportService({Dio? dio})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 10),
+              sendTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 75),
+              headers: const {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+              },
+            ),
+          );
+
+  final Dio _dio;
+
+  /// Sends a video URL to `POST {baseUrl}/extract` and maps the JSON payload into [Recipe].
+  Future<Recipe> extractRecipe({
+    required String baseUrl,
+    required String url,
+  }) async {
+    final normalizedBaseUrl = ApiConfig.normalizeBaseUrl(baseUrl);
+    final endpoint = '$normalizedBaseUrl/extract';
+
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        endpoint,
+        data: {'url': url.trim()},
+      );
+
+      final data = response.data;
+      if (data == null || data.isEmpty) {
+        throw const RecipeImportException(
+          'El servidor respondió sin datos de receta. Inténtalo nuevamente.',
+        );
+      }
+
+      final recipe = Recipe.fromJson(data);
+      if (recipe.id.isEmpty || recipe.title.isEmpty) {
+        throw const RecipeImportException(
+          'La respuesta del servidor no contiene una receta válida.',
+        );
+      }
+      return recipe;
+    } on RecipeImportException {
+      rethrow;
+    } on DioException catch (error) {
+      throw _mapDioError(error, normalizedBaseUrl);
+    } catch (_) {
+      throw const RecipeImportException(
+        'Ocurrió un error inesperado al importar la receta. Inténtalo nuevamente.',
+      );
+    }
+  }
+
+  /// Checks `GET {baseUrl}/health` to verify backend reachability from Settings.
+  Future<bool> checkHealth(String baseUrl) async {
+    final normalizedBaseUrl = ApiConfig.normalizeBaseUrl(baseUrl);
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '$normalizedBaseUrl/health',
+        options: Options(
+          sendTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 5),
+        ),
+      );
+      return response.statusCode == 200 &&
+          response.data?['status']?.toString().toLowerCase() == 'ok';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static RecipeImportException _mapDioError(
+    DioException error,
+    String normalizedBaseUrl,
+  ) {
+    final isConnectionFailure =
+        error.type == DioExceptionType.connectionError ||
+        error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.sendTimeout ||
+        error.type == DioExceptionType.receiveTimeout;
+
+    if (isConnectionFailure) {
+      return RecipeImportException(
+        'No se pudo conectar al servidor de extracción ($normalizedBaseUrl). '
+        'Verifica que el backend esté activo y la URL en Ajustes.',
+        isConnectionError: true,
+      );
+    }
+
+    final statusCode = error.response?.statusCode;
+    final backendDetail = _extractBackendDetail(error.response?.data);
+
+    if (statusCode == 400) {
+      return RecipeImportException(
+        backendDetail ??
+            'URL no soportada. Ingresa un enlace válido de YouTube, Instagram, TikTok o Facebook.',
+        statusCode: 400,
+      );
+    }
+
+    if (statusCode == 422) {
+      return RecipeImportException(
+        backendDetail ??
+            'El video no contiene una receta de cocina clara o no es accesible públicamente.',
+        statusCode: 422,
+      );
+    }
+
+    return RecipeImportException(
+      backendDetail ??
+          'El servidor de extracción devolvió un error (${statusCode ?? 'desconocido'}). Inténtalo más tarde.',
+      statusCode: statusCode,
+    );
+  }
+
+  static String? _extractBackendDetail(dynamic responseData) {
+    if (responseData is Map<String, dynamic>) {
+      final detail = responseData['detail'];
+      if (detail is String && detail.trim().isNotEmpty) {
+        return detail.trim();
+      }
+      if (detail is List && detail.isNotEmpty) {
+        final first = detail.first;
+        if (first is Map<String, dynamic> && first['msg'] is String) {
+          return (first['msg'] as String).trim();
+        }
+      }
+    }
+    return null;
+  }
+}

@@ -24,6 +24,7 @@ class LocalStorageService {
   static const _pantryItemsKey = 'chefia_pantry_items_v1';
   static const _themeModeKey = 'chefia_theme_mode_v1';
   static const _defaultUnitKey = 'chefia_default_unit_v1';
+  static const _importApiBaseUrlKey = 'chefia_import_api_base_url_v1';
 
   // --- Saved/Favorite Recipe IDs ---
 
@@ -100,6 +101,22 @@ class LocalStorageService {
 
   Future<void> saveDefaultUnit(MeasurementUnit unit) async {
     await _prefs.setString(_defaultUnitKey, unit.name);
+  }
+
+  /// Returns a custom backend URL saved in Settings, or `null` if using the build default.
+  String? loadImportApiBaseUrl() {
+    final stored = _prefs.getString(_importApiBaseUrlKey)?.trim();
+    if (stored == null || stored.isEmpty) return null;
+    return stored;
+  }
+
+  Future<void> saveImportApiBaseUrl(String? url) async {
+    final cleaned = url?.trim() ?? '';
+    if (cleaned.isEmpty) {
+      await _prefs.remove(_importApiBaseUrlKey);
+    } else {
+      await _prefs.setString(_importApiBaseUrlKey, cleaned);
+    }
   }
 }
 
