@@ -38,6 +38,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from schemas import (  # noqa: E402
+    DietTagLiteral,
     IngredientSchema,
     NutritionInfoSchema,
     RecipeCategory,
@@ -79,6 +80,8 @@ class GeneratedSeedRecipe(BaseModel):
     servings: int = Field(..., ge=1, le=24)
     prepTimeMinutes: int = Field(..., ge=0)
     cookTimeMinutes: int = Field(..., ge=0)
+    totalWeightGrams: float | None = Field(default=None, ge=0)
+    dietTags: list[DietTagLiteral] = Field(default_factory=list)
     ingredients: list[IngredientSchema] = Field(..., min_length=3)
     instructions: list[str] = Field(..., min_length=3)
     nutrition: NutritionInfoSchema
@@ -94,6 +97,8 @@ class RecipeBatchPlan:
     region_label: str
     theme: str
     dishes: tuple[str, ...]
+    diet_instructions: str = ""
+    is_diet_extension: bool = False
 
 
 # 20 lotes x 10 recetas = 200 recetas (100 Colombia + 100 resto de Latinoamérica)
@@ -440,6 +445,78 @@ BATCH_PLANS: tuple[RecipeBatchPlan, ...] = (
             "Tembleque puertorriqueño de coco",
         ),
     ),
+    # --- LOTES EXTRA: DULCE Y 5 DIETAS NATIVAS ESTRICTAS (3 lotes = 30 recetas) ---
+    RecipeBatchPlan(
+        batch_id="diet_01",
+        region_label="Latinoamérica",
+        theme="Recetas Dulce nativas: Sin azúcar añadido y Keto dulces",
+        diet_instructions=(
+            "TODAS las recetas de este lote deben usar category='Dulce', NO llevar azúcar blanco, "
+            "panela, miel ni leche condensada (usa eritritol, stevia, fruto del monje o dulzor "
+            "natural de fruta según el plato), e incluir las etiquetas exactas en dietTags "
+            "('sin_azucar', y además 'keto' / 'vegetariana' / 'vegana' / 'alta_proteina' cuando cumplan estrictamente)."
+        ),
+        is_diet_extension=True,
+        dishes=(
+            "Mousse keto de cacao y aguacate sin azúcar",
+            "Cheesecake keto de frutos rojos sin azúcar",
+            "Brownie keto de almendra y cacao sin azúcar",
+            "Helado cremoso de banano y cacao sin azúcar",
+            "Panqueques de avena y manzana sin azúcar añadido",
+            "Trufas veganas de coco y cacao sin azúcar",
+            "Flan de vainilla keto sin azúcar",
+            "Galletas keto de mantequilla de maní sin azúcar",
+            "Pudín vegano de chía, coco y maracuyá sin azúcar",
+            "Mug cake proteico de chocolate sin azúcar",
+        ),
+    ),
+    RecipeBatchPlan(
+        batch_id="diet_02",
+        region_label="Latinoamérica",
+        theme="Recetas nativas Keto y Alta en proteína",
+        diet_instructions=(
+            "Recetas estrictas bajas en carbohidratos (keto: <=10g carbohidratos netos, sin arroz, "
+            "papa, harina, maíz ni azúcar) y/o altas en proteína (>=28g proteína por porción). "
+            "Usa categorías 'Desayuno', 'Almuerzo' o 'Cena' y etiqueta exactamente dietTags con "
+            "'keto', 'alta_proteina', 'sin_azucar' o 'vegetariana' según corresponda estrictamente."
+        ),
+        is_diet_extension=True,
+        dishes=(
+            "Pollo al ajillo con brócoli salteado keto",
+            "Salmón a la plancha con espárragos y mantequilla de limón keto",
+            "Omelette alto en proteína de claras, espinaca y queso fresco",
+            "Bowl keto de carne molida, aguacate y huevo pochado",
+            "Pechuga rellena de espinaca y ricotta alta en proteína",
+            "Camarones al ajillo con fideos de calabacín keto",
+            "Ensalada alta en proteína de atún, huevo cocido y aguacate",
+            "Tacos keto en hojas de lechuga con carne desmechada",
+            "Bowl alto en proteína de pollo a la plancha, quinua y garbanzos",
+            "Filete de merluza al horno con puré de coliflor keto",
+        ),
+    ),
+    RecipeBatchPlan(
+        batch_id="diet_03",
+        region_label="Latinoamérica",
+        theme="Recetas nativas Vegetarianas y Veganas",
+        diet_instructions=(
+            "Recetas estrictamente vegetarianas o 100% veganas (las veganas NO deben llevar lácteos, "
+            "huevos, miel ni carnes). Usa categorías 'Desayuno', 'Almuerzo' o 'Cena' y etiqueta "
+            "exactamente dietTags con 'vegetariana', 'vegana', 'sin_azucar' o 'alta_proteina' según corresponda."
+        ),
+        is_diet_extension=True,
+        dishes=(
+            "Curry vegano cremoso de garbanzos, leche de coco y espinaca",
+            "Tacos veganos de lentejas especiadas y aguacate",
+            "Bowl vegano de tofu crujiente con verduras al wok",
+            "Ceviche vegano de champiñones, mango y limón",
+            "Estofado vegano de frijoles negros con plátano maduro",
+            "Risotto vegetariano cremoso de champiñones y parmesano",
+            "Lasaña vegetariana de berenjena, tomate y ricotta",
+            "Hamburguesas veganas caseras de lentejas y avena",
+            "Shakshuka vegetariana de tomate especiado y huevos",
+            "Ensalada tibia vegana de quinua, garbanzos crujientes y tahini",
+        ),
+    ),
 )
 
 _GENERIC_BAD_PHRASES = {
@@ -528,12 +605,18 @@ def generate_batch(
     pending_dishes: list[str],
 ) -> list[GeneratedSeedRecipe]:
     dishes_bulleted = "\n".join(f"- {dish}" for dish in pending_dishes)
+    extra_diet_rules = (
+        f"\nReglas dietéticas estrictas del lote: {plan.diet_instructions}\n"
+        if plan.diet_instructions
+        else ""
+    )
     prompt = (
         f"Genera exactamente {len(pending_dishes)} recetas auténticas en español para el lote "
-        f"'{plan.theme}' (región principal: {plan.region_label}).\n"
+        f"'{plan.theme}' (región principal: {plan.region_label}).{extra_diet_rules}\n"
         f"Platos exactos a generar:\n{dishes_bulleted}\n\n"
         "Asegúrate de devolver cada receta completa con ingredientes en tazas/cdas/unidades y g/ml, "
-        "mínimo 4 pasos reales y detallados, y tabla nutricional estimada por porción."
+        "totalWeightGrams estimado, dietTags estrictas que realmente cumpla, mínimo 4 pasos reales "
+        "y detallados, y tabla nutricional estimada por porción."
     )
 
     for attempt in range(1 + len(RETRY_BACKOFF_SECONDS)):
@@ -583,6 +666,13 @@ def to_flutter_recipe_dict(
         for step in item.instructions
         if step.strip()
     ]
+    estimated_weight = item.totalWeightGrams
+    if not estimated_weight or estimated_weight <= 0:
+        estimated_weight = round(
+            sum(ing.metricAmount for ing in item.ingredients if ing.metricAmount > 0),
+            1,
+        ) or None
+
     schema = RecipeSchema(
         id=recipe_id,
         title=item.title.strip(),
@@ -595,11 +685,120 @@ def to_flutter_recipe_dict(
         cookTimeMinutes=item.cookTimeMinutes,
         category=item.category,
         region=region,
+        totalWeightGrams=estimated_weight,
+        dietTags=list(dict.fromkeys(item.dietTags)),
         ingredients=item.ingredients,
         instructions=clean_steps,
         nutrition=item.nutrition,
     )
     return schema.model_dump(mode="json")
+
+
+_NON_VEGETARIAN_KEYWORDS = (
+    "pollo", "gallina", "carne", "res", "cerdo", "lomo", "costilla", "chicharron",
+    "tocineta", "tocino", "jamon", "salchicha", "chorizo", "morcilla", "pescado",
+    "mojarra", "pargo", "trucha", "salmon", "atun", "merluza", "albacora", "congrio",
+    "camaron", "marisco", "calamar", "pulpo", "langostino", "caracol", "lisa",
+    "chipi", "callo", "mondongo", "lengua", "higado", "corazon", "espinazo",
+    "sobrebarriga", "posta", "ternera", "picanha", "matambre", "chivo", "gelatina",
+    "manteca de cerdo", "caldo de pollo", "caldo de res", "caldo de carne",
+)
+
+_ANIMAL_DERIVED_KEYWORDS = (
+    "leche", "queso", "yogur", "mantequilla", "crema de leche", "nata", "suero",
+    "cuajada", "ricotta", "parmesano", "mozzarella", "huevo", "clara", "yema",
+    "miel", "arequipe", "dulce de leche", "cajeta", "leche condensada", "mayonesa",
+)
+
+_ADDED_SUGAR_KEYWORDS = (
+    "azucar", "panela", "miel", "arequipe", "dulce de leche", "cajeta",
+    "leche condensada", "bocadillo", "almibar", "caramelo", "sirope", "mermelada",
+)
+
+_HIGH_CARB_KEYWORDS = (
+    "arroz", "pasta", "fideos", "espagueti", "papa", "patata", "yuca", "platano",
+    "banano", "maiz", "mazorca", "choclo", "harina de trigo", "harina de maiz",
+    "pan", "tortilla", "avena", "quinua", "quinoa", "frijol", "lenteja", "garbanzo",
+    "gandul", "guandu", "poroto", "mote", "azucar", "panela", "almidon", "maicena",
+)
+
+
+def enrich_existing_recipes(recipes: list[dict]) -> int:
+    """Auto-tags existing recipes conservatively with dietTags and totalWeightGrams."""
+    updated_count = 0
+    for recipe in recipes:
+        changed = False
+        ingredients = recipe.get("ingredients") or []
+        nutrition = recipe.get("nutrition") or {}
+
+        # 1. Populate totalWeightGrams if missing.
+        if not recipe.get("totalWeightGrams"):
+            metric_sum = sum(
+                float(ing.get("metricAmount", 0) or 0)
+                for ing in ingredients
+                if isinstance(ing, dict)
+            )
+            if metric_sum >= 20:
+                recipe["totalWeightGrams"] = round(metric_sum, 1)
+                changed = True
+
+        # 2. Conservative diet auto-tagging (preserve any explicit tags already present).
+        existing_tags = list(recipe.get("dietTags") or [])
+        ing_text = " ".join(
+            normalize_key(str(ing.get("name", "")))
+            for ing in ingredients
+            if isinstance(ing, dict)
+        )
+        title_text = normalize_key(str(recipe.get("title", "")))
+        combined_text = f"{title_text} {ing_text}"
+
+        has_meat = any(kw in combined_text for kw in _NON_VEGETARIAN_KEYWORDS)
+        has_dairy_egg = any(
+            kw in combined_text and "leche de coco" not in combined_text and "bebida vegetal" not in combined_text
+            for kw in _ANIMAL_DERIVED_KEYWORDS
+        )
+        # Re-check dairy/egg per individual ingredient so "leche de coco" doesn't hide real milk/cheese/eggs
+        if not has_dairy_egg:
+            for ing in ingredients:
+                if not isinstance(ing, dict):
+                    continue
+                n = normalize_key(str(ing.get("name", "")))
+                if "coco" in n or "almendra" in n or "vegetal" in n or "soya" in n:
+                    continue
+                if any(kw in n for kw in _ANIMAL_DERIVED_KEYWORDS):
+                    has_dairy_egg = True
+                    break
+
+        has_added_sugar = any(kw in ing_text for kw in _ADDED_SUGAR_KEYWORDS)
+        has_high_carb = any(kw in ing_text for kw in _HIGH_CARB_KEYWORDS)
+
+        protein_g = float(nutrition.get("proteinG", 0) or 0)
+        carbs_g = float(nutrition.get("carbsG", 0) or 0)
+        fiber_g = float(nutrition.get("fiberG", 0) or 0)
+        sugar_g = float(nutrition.get("sugarG", 0) or 0)
+        net_carbs = max(0.0, carbs_g - fiber_g)
+
+        inferred: list[str] = list(existing_tags)
+        if protein_g >= 25.0 and "alta_proteina" not in inferred:
+            inferred.append("alta_proteina")
+        if not has_meat and "vegetariana" not in inferred:
+            inferred.append("vegetariana")
+        if not has_meat and not has_dairy_egg and "vegana" not in inferred:
+            inferred.append("vegana")
+        if not has_added_sugar and sugar_g <= 5.0 and "sin_azucar" not in inferred:
+            inferred.append("sin_azucar")
+        if not has_high_carb and net_carbs <= 10.0 and carbs_g <= 14.0 and "keto" not in inferred:
+            inferred.append("keto")
+
+        deduped = list(dict.fromkeys(inferred))
+        if deduped != existing_tags:
+            recipe["dietTags"] = deduped
+            changed = True
+
+        if changed:
+            updated_count += 1
+
+    return updated_count
 
 
 def main() -> int:
@@ -624,6 +823,11 @@ def main() -> int:
         default="",
         help="Modelo Gemini a utilizar (por defecto GEMINI_GENERATE_MODEL o gemini-3.5-flash-lite).",
     )
+    parser.add_argument(
+        "--diets-only",
+        action="store_true",
+        help="Ejecuta solo los lotes extra de Dulce y 5 dietas nativas + auto-etiquetado del catálogo existente.",
+    )
     args = parser.parse_args()
 
     load_dotenv(dotenv_path=BACKEND_DIR / ".env")
@@ -642,6 +846,14 @@ def main() -> int:
     )
 
     recipes = load_existing_recipes(OUTPUT_JSON_PATH)
+    enriched_count = enrich_existing_recipes(recipes)
+    if enriched_count > 0:
+        save_recipes_atomic(OUTPUT_JSON_PATH, recipes)
+        print(
+            f"Auto-etiquetadas {enriched_count} recetas existentes con dietTags y totalWeightGrams.",
+            flush=True,
+        )
+
     seen_titles = {
         normalize_key(str(r.get("title", "")))
         for r in recipes
@@ -649,17 +861,24 @@ def main() -> int:
     }
     seen_ids = {str(r.get("id", "")) for r in recipes if r.get("id")}
 
+    active_plans = tuple(
+        plan
+        for plan in BATCH_PLANS
+        if (not args.diets_only or plan.is_diet_extension)
+    )
+    target_total = sum(len(plan.dishes) for plan in BATCH_PLANS)
+
     print(
         f"Iniciando generación con modelo '{model_name}'. "
-        f"Recetas ya guardadas en {OUTPUT_JSON_PATH.relative_to(PROJECT_ROOT)}: {len(recipes)}/200",
+        f"Recetas ya guardadas en {OUTPUT_JSON_PATH.relative_to(PROJECT_ROOT)}: {len(recipes)}/{target_total}",
         flush=True,
     )
 
     client = genai.Client(api_key=api_key)
     batches_executed = 0
-    total_batches = len(BATCH_PLANS)
+    total_batches = len(active_plans)
 
-    for idx, plan in enumerate(BATCH_PLANS, start=1):
+    for idx, plan in enumerate(active_plans, start=1):
         # Determine which dishes in this batch are still missing.
         pending_dishes = [
             dish for dish in plan.dishes if normalize_key(dish) not in seen_titles

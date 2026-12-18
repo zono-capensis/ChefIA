@@ -114,7 +114,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               crossAxisCount: crossAxisCount,
               mainAxisSpacing: 16,
               crossAxisSpacing: 16,
-              childAspectRatio: 0.86,
+              childAspectRatio: 0.76,
             ),
             itemBuilder: (context, index) {
               final item = items[index];
@@ -154,6 +154,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     ref.listen<List<String>>(pantryProvider, (previous, next) {
       if (previous != null && previous != next) {
         ref.read(exploreRemoteProvider.notifier).scheduleDebouncedSearch();
+      }
+    });
+
+    // Keep search field synced when filters are reset programmatically (e.g. from Adapt fallback).
+    ref.listen<String>(exploreFilterProvider.select((f) => f.query), (
+      previous,
+      next,
+    ) {
+      if (_searchController.text != next) {
+        _searchController.text = next;
       }
     });
 
@@ -275,11 +285,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           ),
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 54,
+              height: 50,
               child: ListView.separated(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
-                  vertical: 8,
+                  vertical: 6,
                 ),
                 scrollDirection: Axis.horizontal,
                 itemCount: exploreCategories.length,
@@ -295,6 +305,33 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       ref
                           .read(exploreFilterProvider.notifier)
                           .setCategory(category);
+                      ref.read(exploreRemoteProvider.notifier).fetchNow();
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 48,
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                scrollDirection: Axis.horizontal,
+                itemCount: DietTag.values.length,
+                separatorBuilder: (context, index) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final diet = DietTag.values[index];
+                  final isSelected = filter.selectedDiets.contains(diet.key);
+                  return FilterChip(
+                    label: Text('${diet.emoji} ${diet.label}'),
+                    selected: isSelected,
+                    showCheckmark: true,
+                    selectedColor: colorScheme.secondaryContainer,
+                    onSelected: (_) {
+                      ref
+                          .read(exploreFilterProvider.notifier)
+                          .toggleDiet(diet.key);
                       ref.read(exploreRemoteProvider.notifier).fetchNow();
                     },
                   );

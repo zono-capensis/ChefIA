@@ -92,7 +92,12 @@
       "fiberG": 6.5,
       "sugarG": 4.2,
       "sodiumMg": 540
-    }
+    },
+    "totalWeightGrams": 2030.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_01_sancocho_de_gallina",
@@ -179,7 +184,11 @@
       "fiberG": 7.2,
       "sugarG": 5.1,
       "sodiumMg": 620
-    }
+    },
+    "totalWeightGrams": 3130.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_co_01_sancocho_de_costilla_de_res",
@@ -266,7 +275,12 @@
       "fiberG": 6.0,
       "sugarG": 3.5,
       "sodiumMg": 590
-    }
+    },
+    "totalWeightGrams": 2120.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_01_sancocho_trifasico_colombiano",
@@ -361,7 +375,12 @@
       "fiberG": 6.8,
       "sugarG": 4.0,
       "sodiumMg": 650
-    }
+    },
+    "totalWeightGrams": 2800.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_01_mondongo_antioqueno",
@@ -448,7 +467,12 @@
       "fiberG": 5.5,
       "sugarG": 4.1,
       "sodiumMg": 710
-    }
+    },
+    "totalWeightGrams": 2005.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_01_mute_santandereano",
@@ -535,7 +559,12 @@
       "fiberG": 8.5,
       "sugarG": 3.8,
       "sodiumMg": 580
-    }
+    },
+    "totalWeightGrams": 2235.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_01_changua_bogotana",
@@ -614,7 +643,8 @@
       "fiberG": 1.2,
       "sugarG": 7.5,
       "sodiumMg": 310
-    }
+    },
+    "totalWeightGrams": 1425.0
   },
   {
     "id": "latam_co_01_caldo_de_costilla_colombiano",
@@ -693,7 +723,12 @@
       "fiberG": 3.5,
       "sugarG": 2.0,
       "sodiumMg": 480
-    }
+    },
+    "totalWeightGrams": 1128.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_01_cuchuco_de_trigo_con_espinazo",
@@ -780,7 +815,12 @@
       "fiberG": 9.0,
       "sugarG": 4.5,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 1375.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_01_sopa_de_guandu_con_carne_salada",
@@ -867,7 +907,11 @@
       "fiberG": 11.0,
       "sugarG": 8.5,
       "sodiumMg": 680
-    }
+    },
+    "totalWeightGrams": 1915.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_co_02_bandeja_paisa",
@@ -964,7 +1008,11 @@
       "fiberG": 16.0,
       "sugarG": 12.0,
       "sodiumMg": 920
-    }
+    },
+    "totalWeightGrams": 2820.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_co_02_sobrebarriga_en_salsa_criolla",
@@ -1052,7 +1100,11 @@
       "fiberG": 5.0,
       "sugarG": 7.0,
       "sodiumMg": 580
-    }
+    },
+    "totalWeightGrams": 2000.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_co_02_sobrebarriga_al_horno_con_cerveza",
@@ -1140,7 +1192,13 @@
       "fiberG": 1.0,
       "sugarG": 2.0,
       "sodiumMg": 640
-    }
+    },
+    "totalWeightGrams": 1558.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_co_02_posta_negra_cartagenera",
@@ -1228,7 +1286,11 @@
       "fiberG": 2.0,
       "sugarG": 30.0,
       "sodiumMg": 410
-    }
+    },
+    "totalWeightGrams": 1882.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_co_02_sudado_de_pollo_colombiano",
@@ -1316,7 +1378,12 @@
       "fiberG": 4.0,
       "sugarG": 4.0,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 1999.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_02_sudado_de_carne_con_papa_y_yuca",
@@ -1404,7 +1471,12 @@
       "fiberG": 5.0,
       "sugarG": 4.0,
       "sodiumMg": 550
-    }
+    },
+    "totalWeightGrams": 2235.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_02_cazuela_de_mariscos_del_caribe",
@@ -1492,7 +1564,12 @@
       "fiberG": 2.0,
       "sugarG": 4.0,
       "sodiumMg": 680
-    }
+    },
+    "totalWeightGrams": 1395.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_02_lengua_en_salsa_criolla",
@@ -1572,7 +1649,13 @@
       "fiberG": 2.0,
       "sugarG": 5.0,
       "sodiumMg": 490
-    }
+    },
+    "totalWeightGrams": 1639.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_co_02_bistec_a_caballo_colombiano",
@@ -1652,7 +1735,13 @@
       "fiberG": 2.0,
       "sugarG": 4.0,
       "sodiumMg": 530
-    }
+    },
+    "totalWeightGrams": 1290.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_co_02_higado_encebollado_al_estilo_colombiano",
@@ -1732,7 +1821,13 @@
       "fiberG": 2.0,
       "sugarG": 5.0,
       "sodiumMg": 340
-    }
+    },
+    "totalWeightGrams": 1115.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_co_03_arroz_con_pollo_colombiano",
@@ -1826,7 +1921,12 @@
       "fiberG": 5.1,
       "sugarG": 4.0,
       "sodiumMg": 520
-    }
+    },
+    "totalWeightGrams": 2280.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_03_arroz_con_coco_y_camarones",
@@ -1912,7 +2012,11 @@
       "fiberG": 2.2,
       "sugarG": 6.5,
       "sodiumMg": 480
-    }
+    },
+    "totalWeightGrams": 1345.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_co_03_arroz_atollado_valluno",
@@ -2006,7 +2110,12 @@
       "fiberG": 4.0,
       "sugarG": 3.2,
       "sodiumMg": 610
-    }
+    },
+    "totalWeightGrams": 3330.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_03_arroz_apastelado_costeno",
@@ -2100,7 +2209,12 @@
       "fiberG": 3.5,
       "sugarG": 3.8,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 1965.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_03_arroz_con_chipi_chipi",
@@ -2194,7 +2308,11 @@
       "fiberG": 2.8,
       "sugarG": 2.5,
       "sodiumMg": 590
-    }
+    },
+    "totalWeightGrams": 1855.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_03_arroz_de_lisa_barranquillero",
@@ -2280,7 +2398,12 @@
       "fiberG": 2.0,
       "sugarG": 1.5,
       "sodiumMg": 680
-    }
+    },
+    "totalWeightGrams": 1675.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_03_cazuela_de_frijoles_antioquenos",
@@ -2374,7 +2497,11 @@
       "fiberG": 12.0,
       "sugarG": 4.5,
       "sodiumMg": 450
-    }
+    },
+    "totalWeightGrams": 3341.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_03_lentejas_guisadas_con_platano_maduro",
@@ -2468,7 +2595,12 @@
       "fiberG": 14.2,
       "sugarG": 10.5,
       "sodiumMg": 220
-    }
+    },
+    "totalWeightGrams": 2340.0,
+    "dietTags": [
+      "vegetariana",
+      "vegana"
+    ]
   },
   {
     "id": "latam_co_03_garbanzos_guisados_con_callo",
@@ -2562,7 +2694,12 @@
       "fiberG": 11.5,
       "sugarG": 4.1,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 3735.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_03_pepitoria_santandereana",
@@ -2656,7 +2793,12 @@
       "fiberG": 3.0,
       "sugarG": 2.9,
       "sodiumMg": 550
-    }
+    },
+    "totalWeightGrams": 2405.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_04_calentado_paisa_con_huevo_y_arepa",
@@ -2743,7 +2885,12 @@
       "fiberG": 8.5,
       "sugarG": 2.1,
       "sodiumMg": 520
-    }
+    },
+    "totalWeightGrams": 1402.0,
+    "dietTags": [
+      "vegetariana",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_04_migas_de_arepa_con_huevo_y_queso",
@@ -2822,7 +2969,12 @@
       "fiberG": 3.2,
       "sugarG": 1.5,
       "sodiumMg": 450
-    }
+    },
+    "totalWeightGrams": 417.0,
+    "dietTags": [
+      "vegetariana",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_04_arepa_de_choclo_con_queso_campesino",
@@ -2909,7 +3061,11 @@
       "fiberG": 4.1,
       "sugarG": 14.0,
       "sodiumMg": 310
-    }
+    },
+    "totalWeightGrams": 757.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_04_arepa_e_huevo_costena",
@@ -2980,7 +3136,12 @@
       "fiberG": 3.0,
       "sugarG": 0.5,
       "sodiumMg": 410
-    }
+    },
+    "totalWeightGrams": 1385.0,
+    "dietTags": [
+      "vegetariana",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_04_arepa_rellena_de_carne_desmechada_y_hogao",
@@ -3059,7 +3220,12 @@
       "fiberG": 4.5,
       "sugarG": 2.2,
       "sodiumMg": 580
-    }
+    },
+    "totalWeightGrams": 1405.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_04_arepa_boyacense_rellena_de_cuajada",
@@ -3146,7 +3312,11 @@
       "fiberG": 3.1,
       "sugarG": 6.5,
       "sodiumMg": 390
-    }
+    },
+    "totalWeightGrams": 780.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_04_arepa_santandereana_de_maiz_pelado",
@@ -3209,7 +3379,11 @@
       "fiberG": 5.2,
       "sugarG": 0.8,
       "sodiumMg": 460
-    }
+    },
+    "totalWeightGrams": 725.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_04_huevos_pericos_colombianos",
@@ -3288,7 +3462,13 @@
       "fiberG": 1.2,
       "sugarG": 3.0,
       "sodiumMg": 440
-    }
+    },
+    "totalWeightGrams": 531.0,
+    "dietTags": [
+      "vegetariana",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_co_04_tamal_tolimense",
@@ -3391,7 +3571,12 @@
       "fiberG": 6.8,
       "sugarG": 4.1,
       "sodiumMg": 680
-    }
+    },
+    "totalWeightGrams": 2810.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_04_tamal_santandereano",
@@ -3478,7 +3663,12 @@
       "fiberG": 7.5,
       "sugarG": 3.2,
       "sodiumMg": 610
-    }
+    },
+    "totalWeightGrams": 1553.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_05_empanadas_colombianas_de_carne_y_papa",
@@ -3574,7 +3764,11 @@
       "fiberG": 4.5,
       "sugarG": 2.0,
       "sodiumMg": 480
-    }
+    },
+    "totalWeightGrams": 1696.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_05_patacones_crujientes_con_hogao",
@@ -3662,7 +3856,12 @@
       "fiberG": 4.0,
       "sugarG": 8.0,
       "sodiumMg": 310
-    }
+    },
+    "totalWeightGrams": 1024.0,
+    "dietTags": [
+      "vegetariana",
+      "vegana"
+    ]
   },
   {
     "id": "latam_co_05_aborrajados_vallunos_de_platano_maduro",
@@ -3758,7 +3957,11 @@
       "fiberG": 4.0,
       "sugarG": 25.0,
       "sodiumMg": 410
-    }
+    },
+    "totalWeightGrams": 1355.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_05_marranitas_vallunas_rellenas_de_chicharron",
@@ -3845,7 +4048,11 @@
       "fiberG": 5.0,
       "sugarG": 3.0,
       "sodiumMg": 520
-    }
+    },
+    "totalWeightGrams": 1464.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_05_carimanolas_costenas_rellenas_de_carne",
@@ -3932,7 +4139,11 @@
       "fiberG": 3.5,
       "sugarG": 3.0,
       "sodiumMg": 450
-    }
+    },
+    "totalWeightGrams": 1406.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_05_pandebono_valluno",
@@ -4028,7 +4239,8 @@
       "fiberG": 1.0,
       "sugarG": 3.0,
       "sodiumMg": 340
-    }
+    },
+    "totalWeightGrams": 780.0
   },
   {
     "id": "latam_co_05_almojabana_cundiboyacense",
@@ -4124,7 +4336,8 @@
       "fiberG": 1.5,
       "sugarG": 4.0,
       "sodiumMg": 310
-    }
+    },
+    "totalWeightGrams": 695.0
   },
   {
     "id": "latam_co_05_bunuelos_colombianos_de_queso",
@@ -4228,7 +4441,8 @@
       "fiberG": 1.0,
       "sugarG": 4.0,
       "sodiumMg": 390
-    }
+    },
+    "totalWeightGrams": 1295.0
   },
   {
     "id": "latam_co_05_pan_de_yuca_casero",
@@ -4308,7 +4522,12 @@
       "fiberG": 0.5,
       "sugarG": 1.0,
       "sodiumMg": 320
-    }
+    },
+    "totalWeightGrams": 673.0,
+    "dietTags": [
+      "vegetariana",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_05_deditos_de_queso_costenos",
@@ -4396,7 +4615,11 @@
       "fiberG": 1.0,
       "sugarG": 2.0,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 911.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_06_lechona_tolimense_casera",
@@ -4492,7 +4715,12 @@
       "fiberG": 6.0,
       "sugarG": 3.0,
       "sodiumMg": 820
-    }
+    },
+    "totalWeightGrams": 3995.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_06_envueltos_de_mazorca_tierna",
@@ -4571,7 +4799,8 @@
       "fiberG": 4.0,
       "sugarG": 12.0,
       "sodiumMg": 310
-    }
+    },
+    "totalWeightGrams": 1580.0
   },
   {
     "id": "latam_co_06_bollos_limpios_con_queso_costeno",
@@ -4650,7 +4879,12 @@
       "fiberG": 3.0,
       "sugarG": 1.0,
       "sodiumMg": 680
-    }
+    },
+    "totalWeightGrams": 1136.0,
+    "dietTags": [
+      "vegetariana",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_06_bollos_de_yuca_tradicionales",
@@ -4721,7 +4955,8 @@
       "fiberG": 3.0,
       "sugarG": 2.0,
       "sodiumMg": 350
-    }
+    },
+    "totalWeightGrams": 1081.0
   },
   {
     "id": "latam_co_06_carne_oreada_santandereana",
@@ -4800,7 +5035,13 @@
       "fiberG": 0.0,
       "sugarG": 1.0,
       "sodiumMg": 980
-    }
+    },
+    "totalWeightGrams": 1425.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_co_06_ternera_a_la_llanera_estilo_mamona",
@@ -4871,7 +5112,13 @@
       "fiberG": 0.0,
       "sugarG": 1.0,
       "sodiumMg": 850
-    }
+    },
+    "totalWeightGrams": 7495.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_co_06_chuleta_valluna_apanada",
@@ -4966,7 +5213,12 @@
       "fiberG": 2.0,
       "sugarG": 1.0,
       "sodiumMg": 640
-    }
+    },
+    "totalWeightGrams": 1696.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_06_trucha_al_ajillo_de_montana",
@@ -5053,7 +5305,13 @@
       "fiberG": 0.0,
       "sugarG": 1.0,
       "sodiumMg": 380
-    }
+    },
+    "totalWeightGrams": 1060.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_co_06_mojarra_frita_con_arroz_con_coco_y_patacon",
@@ -5140,7 +5398,12 @@
       "fiberG": 4.0,
       "sugarG": 4.0,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 2323.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_06_pargo_rojo_frito_caribeno",
@@ -5219,7 +5482,12 @@
       "fiberG": 1.0,
       "sugarG": 0.0,
       "sodiumMg": 590
-    }
+    },
+    "totalWeightGrams": 1384.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_07_ensalada_colombiana_de_aguacate_y_mango",
@@ -5307,7 +5575,8 @@
       "fiberG": 5.0,
       "sugarG": 9.0,
       "sodiumMg": 220
-    }
+    },
+    "totalWeightGrams": 743.0
   },
   {
     "id": "latam_co_07_ensalada_de_repollo_cremoso_con_pina",
@@ -5403,7 +5672,8 @@
       "fiberG": 2.5,
       "sugarG": 10.0,
       "sodiumMg": 240
-    }
+    },
+    "totalWeightGrams": 852.0
   },
   {
     "id": "latam_co_07_hogao_tradicional_colombiano",
@@ -5499,7 +5769,14 @@
       "fiberG": 1.5,
       "sugarG": 3.0,
       "sodiumMg": 380
-    }
+    },
+    "totalWeightGrams": 590.0,
+    "dietTags": [
+      "vegetariana",
+      "vegana",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_co_07_aji_casero_colombiano_de_cilantro_y_ceboll",
@@ -5587,7 +5864,12 @@
       "fiberG": 1.0,
       "sugarG": 1.5,
       "sodiumMg": 290
-    }
+    },
+    "totalWeightGrams": 460.0,
+    "dietTags": [
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_co_07_guacamole_colombiano_con_huevo_cocido",
@@ -5675,7 +5957,12 @@
       "fiberG": 4.0,
       "sugarG": 1.5,
       "sodiumMg": 310
-    }
+    },
+    "totalWeightGrams": 585.0,
+    "dietTags": [
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_co_07_papas_chorreadas_con_queso_y_hogao",
@@ -5763,7 +6050,12 @@
       "fiberG": 4.0,
       "sugarG": 3.5,
       "sodiumMg": 480
-    }
+    },
+    "totalWeightGrams": 1185.0,
+    "dietTags": [
+      "vegetariana",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_07_yuca_frita_crujiente_con_suero_costeno",
@@ -5835,7 +6127,11 @@
       "fiberG": 3.0,
       "sugarG": 2.0,
       "sodiumMg": 390
-    }
+    },
+    "totalWeightGrams": 1209.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_07_platano_maduro_calado_con_queso_y_bocadill",
@@ -5907,7 +6203,11 @@
       "fiberG": 4.5,
       "sugarG": 35.0,
       "sodiumMg": 280
-    }
+    },
+    "totalWeightGrams": 803.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_07_ensalada_rusa_colombiana_con_remolacha",
@@ -5995,7 +6295,11 @@
       "fiberG": 5.0,
       "sugarG": 7.0,
       "sodiumMg": 310
-    }
+    },
+    "totalWeightGrams": 1057.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_07_maicitos_gratinados_con_pollo_y_tocineta",
@@ -6083,7 +6387,11 @@
       "fiberG": 3.0,
       "sugarG": 5.0,
       "sodiumMg": 620
-    }
+    },
+    "totalWeightGrams": 840.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_08_encocado_de_pescado_del_pacifico",
@@ -6178,7 +6486,13 @@
       "fiberG": 3.0,
       "sugarG": 5.0,
       "sodiumMg": 450
-    }
+    },
+    "totalWeightGrams": 1645.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_co_08_tapao_de_pescado_chocoano",
@@ -6265,7 +6579,11 @@
       "fiberG": 6.5,
       "sugarG": 8.0,
       "sodiumMg": 520
-    }
+    },
+    "totalWeightGrams": 2875.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_co_08_arroz_clavado_con_queso_del_pacifico",
@@ -6353,7 +6671,11 @@
       "fiberG": 2.0,
       "sugarG": 1.5,
       "sodiumMg": 580
-    }
+    },
+    "totalWeightGrams": 1715.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_08_cayeye_costeno_con_queso_y_mantequilla",
@@ -6441,7 +6763,11 @@
       "fiberG": 5.0,
       "sugarG": 10.0,
       "sodiumMg": 620
-    }
+    },
+    "totalWeightGrams": 2300.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_08_mote_de_queso_costeno",
@@ -6529,7 +6855,12 @@
       "fiberG": 6.0,
       "sugarG": 4.0,
       "sodiumMg": 780
-    }
+    },
+    "totalWeightGrams": 2415.0,
+    "dietTags": [
+      "vegetariana",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_08_viuda_de_pescado_con_yuca_y_platano",
@@ -6617,7 +6948,12 @@
       "fiberG": 5.5,
       "sugarG": 5.0,
       "sodiumMg": 390
-    }
+    },
+    "totalWeightGrams": 2230.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_08_sopa_de_patacon_del_caribe",
@@ -6705,7 +7041,8 @@
       "fiberG": 4.0,
       "sugarG": 6.0,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 2115.0
   },
   {
     "id": "latam_co_08_ceviche_de_camaron_cartagenero_en_salsa_ro",
@@ -6793,7 +7130,8 @@
       "fiberG": 1.5,
       "sugarG": 7.0,
       "sodiumMg": 650
-    }
+    },
+    "totalWeightGrams": 1015.0
   },
   {
     "id": "latam_co_08_pescado_en_salsa_de_lulo_y_cilantro",
@@ -6881,7 +7219,11 @@
       "fiberG": 2.0,
       "sugarG": 12.0,
       "sodiumMg": 310
-    }
+    },
+    "totalWeightGrams": 1009.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_co_08_patarashca_amazonica_de_pescado_al_horno",
@@ -6969,7 +7311,12 @@
       "fiberG": 2.5,
       "sugarG": 2.0,
       "sodiumMg": 340
-    }
+    },
+    "totalWeightGrams": 1000.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_co_09_arroz_con_leche_colombiano_con_pasas_y_can",
@@ -7048,7 +7395,11 @@
       "fiberG": 2.1,
       "sugarG": 42.0,
       "sodiumMg": 140
-    }
+    },
+    "totalWeightGrams": 1540.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_09_natilla_antioquena_de_panela",
@@ -7127,7 +7478,11 @@
       "fiberG": 0.8,
       "sugarG": 40.2,
       "sodiumMg": 95
-    }
+    },
+    "totalWeightGrams": 1457.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_09_postre_de_natas_tradicional",
@@ -7206,7 +7561,11 @@
       "fiberG": 0.5,
       "sugarG": 42.0,
       "sodiumMg": 85
-    }
+    },
+    "totalWeightGrams": 1215.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_09_merengon_colombiano_de_guanabana_y_fresa",
@@ -7285,7 +7644,8 @@
       "fiberG": 2.2,
       "sugarG": 39.5,
       "sodiumMg": 65
-    }
+    },
+    "totalWeightGrams": 1165.0
   },
   {
     "id": "latam_co_09_brevas_caladas_con_arequipe_y_queso",
@@ -7364,7 +7724,11 @@
       "fiberG": 4.5,
       "sugarG": 55.0,
       "sodiumMg": 220
-    }
+    },
+    "totalWeightGrams": 1455.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_09_postre_de_tres_leches_casero",
@@ -7443,7 +7807,8 @@
       "fiberG": 0.6,
       "sugarG": 48.0,
       "sodiumMg": 150
-    }
+    },
+    "totalWeightGrams": 1370.0
   },
   {
     "id": "latam_co_09_cuajada_fresca_con_melao_de_panela",
@@ -7514,7 +7879,8 @@
       "fiberG": 0.2,
       "sugarG": 43.5,
       "sodiumMg": 260
-    }
+    },
+    "totalWeightGrams": 856.0
   },
   {
     "id": "latam_co_09_flan_de_coco_colombiano",
@@ -7585,7 +7951,11 @@
       "fiberG": 1.1,
       "sugarG": 39.0,
       "sodiumMg": 110
-    }
+    },
+    "totalWeightGrams": 1015.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_09_dulce_de_papaya_verde_en_almibar",
@@ -7656,7 +8026,12 @@
       "fiberG": 2.5,
       "sugarG": 52.0,
       "sodiumMg": 15
-    }
+    },
+    "totalWeightGrams": 1413.0,
+    "dietTags": [
+      "vegetariana",
+      "vegana"
+    ]
   },
   {
     "id": "latam_co_09_torta_de_banano_y_bocadillo_veleno",
@@ -7743,7 +8118,11 @@
       "fiberG": 3.1,
       "sugarG": 34.0,
       "sodiumMg": 130
-    }
+    },
+    "totalWeightGrams": 1145.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_10_chocolate_santafereno_con_queso_doble_crem",
@@ -7822,7 +8201,11 @@
       "fiberG": 3.2,
       "sugarG": 35.0,
       "sodiumMg": 380
-    }
+    },
+    "totalWeightGrams": 1550.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_10_agua_de_panela_caliente_con_limon",
@@ -7893,7 +8276,12 @@
       "fiberG": 0.0,
       "sugarG": 39.8,
       "sodiumMg": 10
-    }
+    },
+    "totalWeightGrams": 1337.0,
+    "dietTags": [
+      "vegetariana",
+      "vegana"
+    ]
   },
   {
     "id": "latam_co_10_lulada_valluna_refrescante",
@@ -7972,7 +8360,8 @@
       "fiberG": 4.5,
       "sugarG": 29.2,
       "sodiumMg": 5
-    }
+    },
+    "totalWeightGrams": 1540.0
   },
   {
     "id": "latam_co_10_cholado_valluno_de_frutas",
@@ -8059,7 +8448,11 @@
       "fiberG": 6.2,
       "sugarG": 55.0,
       "sodiumMg": 65
-    }
+    },
+    "totalWeightGrams": 1190.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_10_champus_valluno_de_maiz_y_lulo",
@@ -8154,7 +8547,12 @@
       "fiberG": 5.8,
       "sugarG": 52.1,
       "sodiumMg": 12
-    }
+    },
+    "totalWeightGrams": 2819.0,
+    "dietTags": [
+      "vegetariana",
+      "vegana"
+    ]
   },
   {
     "id": "latam_co_10_limonada_de_coco_cartagenera",
@@ -8233,7 +8631,11 @@
       "fiberG": 1.0,
       "sugarG": 22.4,
       "sodiumMg": 25
-    }
+    },
+    "totalWeightGrams": 950.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_10_jugo_de_lulo_en_leche",
@@ -8296,7 +8698,11 @@
       "fiberG": 2.8,
       "sugarG": 18.2,
       "sodiumMg": 65
-    }
+    },
+    "totalWeightGrams": 1085.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_10_jugo_natural_de_maracuya_frio",
@@ -8359,7 +8765,12 @@
       "fiberG": 1.5,
       "sugarG": 21.0,
       "sodiumMg": 8
-    }
+    },
+    "totalWeightGrams": 1675.0,
+    "dietTags": [
+      "vegetariana",
+      "vegana"
+    ]
   },
   {
     "id": "latam_co_10_avena_fria_colombiana_con_canela",
@@ -8438,7 +8849,11 @@
       "fiberG": 2.5,
       "sugarG": 22.0,
       "sodiumMg": 95
-    }
+    },
+    "totalWeightGrams": 1151.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_co_10_mazamorra_paisa_con_leche_y_panela",
@@ -8509,7 +8924,11 @@
       "fiberG": 6.5,
       "sugarG": 25.0,
       "sodiumMg": 140
-    }
+    },
+    "totalWeightGrams": 3425.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_latam_01_ceviche_clasico_peruano_de_pescado",
@@ -8605,7 +9024,11 @@
       "fiberG": 4.0,
       "sugarG": 8.0,
       "sodiumMg": 650
-    }
+    },
+    "totalWeightGrams": 1290.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_01_lomo_saltado_peruano",
@@ -8701,7 +9124,11 @@
       "fiberG": 5.0,
       "sugarG": 6.0,
       "sodiumMg": 780
-    }
+    },
+    "totalWeightGrams": 1710.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_01_aji_de_gallina_limeno",
@@ -8797,7 +9224,12 @@
       "fiberG": 2.0,
       "sugarG": 5.0,
       "sodiumMg": 590
-    }
+    },
+    "totalWeightGrams": 1022.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_01_arroz_chaufa_peruano_de_pollo",
@@ -8893,7 +9325,12 @@
       "fiberG": 2.0,
       "sugarG": 2.0,
       "sodiumMg": 680
-    }
+    },
+    "totalWeightGrams": 1290.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_01_causa_limena_rellena_de_pollo",
@@ -8989,7 +9426,11 @@
       "fiberG": 5.0,
       "sugarG": 3.0,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 1555.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_01_papa_a_la_huancaina",
@@ -9085,7 +9526,11 @@
       "fiberG": 3.0,
       "sugarG": 4.0,
       "sodiumMg": 480
-    }
+    },
+    "totalWeightGrams": 1180.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_01_seco_de_carne_con_frejoles",
@@ -9181,7 +9626,12 @@
       "fiberG": 9.0,
       "sugarG": 5.0,
       "sodiumMg": 520
-    }
+    },
+    "totalWeightGrams": 1635.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_01_anticuchos_peruanos_a_la_plancha",
@@ -9277,7 +9727,12 @@
       "fiberG": 4.0,
       "sugarG": 2.0,
       "sodiumMg": 540
-    }
+    },
+    "totalWeightGrams": 1255.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_01_rocoto_relleno_arequipeno",
@@ -9373,7 +9828,11 @@
       "fiberG": 4.0,
       "sugarG": 10.0,
       "sodiumMg": 610
-    }
+    },
+    "totalWeightGrams": 1405.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_01_suspiro_a_la_limena",
@@ -9469,7 +9928,11 @@
       "fiberG": 0.0,
       "sugarG": 78.0,
       "sodiumMg": 180
-    }
+    },
+    "totalWeightGrams": 1067.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_latam_02_tacos_al_pastor_tradicionales",
@@ -9564,7 +10027,11 @@
       "fiberG": 5.1,
       "sugarG": 6.8,
       "sodiumMg": 580
-    }
+    },
+    "totalWeightGrams": 1240.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_02_enchiladas_verdes_de_pollo_con_crema",
@@ -9659,7 +10126,11 @@
       "fiberG": 4.8,
       "sugarG": 5.2,
       "sodiumMg": 650
-    }
+    },
+    "totalWeightGrams": 1420.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_02_chilaquiles_rojos_con_huevo_estrellado",
@@ -9754,7 +10225,11 @@
       "fiberG": 6.5,
       "sugarG": 4.1,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 985.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_02_pozole_rojo_de_cerdo",
@@ -9849,7 +10324,12 @@
       "fiberG": 8.2,
       "sugarG": 5.0,
       "sodiumMg": 720
-    }
+    },
+    "totalWeightGrams": 1995.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_02_mole_poblano_con_pollo",
@@ -9944,7 +10424,11 @@
       "fiberG": 5.4,
       "sugarG": 12.0,
       "sodiumMg": 680
-    }
+    },
+    "totalWeightGrams": 1950.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_02_cochinita_pibil_yucateca",
@@ -10039,7 +10523,12 @@
       "fiberG": 3.1,
       "sugarG": 4.5,
       "sodiumMg": 590
-    }
+    },
+    "totalWeightGrams": 1720.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_02_chiles_poblanos_rellenos_de_queso",
@@ -10134,7 +10623,8 @@
       "fiberG": 5.2,
       "sugarG": 6.1,
       "sodiumMg": 610
-    }
+    },
+    "totalWeightGrams": 1475.0
   },
   {
     "id": "latam_latam_02_carnitas_estilo_michoacan",
@@ -10229,7 +10719,11 @@
       "fiberG": 1.5,
       "sugarG": 5.0,
       "sodiumMg": 490
-    }
+    },
+    "totalWeightGrams": 2192.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_02_quesadillas_de_hongos_y_queso_oaxaca",
@@ -10316,7 +10810,11 @@
       "fiberG": 4.0,
       "sugarG": 3.2,
       "sodiumMg": 410
-    }
+    },
+    "totalWeightGrams": 665.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_02_sopes_mexicanos_de_frijol_y_chorizo",
@@ -10403,7 +10901,11 @@
       "fiberG": 7.2,
       "sugarG": 2.5,
       "sodiumMg": 640
-    }
+    },
+    "totalWeightGrams": 1170.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_03_sopa_de_tortilla_azteca",
@@ -10498,7 +11000,8 @@
       "fiberG": 6.5,
       "sugarG": 5.1,
       "sodiumMg": 680
-    }
+    },
+    "totalWeightGrams": 2025.0
   },
   {
     "id": "latam_latam_03_birria_de_res_con_consome",
@@ -10593,7 +11096,12 @@
       "fiberG": 4.0,
       "sugarG": 3.5,
       "sodiumMg": 590
-    }
+    },
+    "totalWeightGrams": 3030.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_03_tinga_de_pollo_en_salsa_chipotle",
@@ -10680,7 +11188,13 @@
       "fiberG": 2.5,
       "sugarG": 5.0,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 1585.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_latam_03_aguachile_verde_de_camaron",
@@ -10767,7 +11281,13 @@
       "fiberG": 2.1,
       "sugarG": 3.8,
       "sodiumMg": 620
-    }
+    },
+    "totalWeightGrams": 1106.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_latam_03_esquites_mexicanos_con_epazote_y_queso",
@@ -10862,7 +11382,11 @@
       "fiberG": 4.2,
       "sugarG": 5.0,
       "sodiumMg": 310
-    }
+    },
+    "totalWeightGrams": 1300.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_03_guacamole_tradicional_mexicano",
@@ -10949,7 +11473,12 @@
       "fiberG": 6.8,
       "sugarG": 1.2,
       "sodiumMg": 310
-    }
+    },
+    "totalWeightGrams": 630.0,
+    "dietTags": [
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_latam_03_enfrijoladas_de_queso_fresco",
@@ -11044,7 +11573,11 @@
       "fiberG": 9.0,
       "sugarG": 2.1,
       "sodiumMg": 420
-    }
+    },
+    "totalWeightGrams": 1305.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_03_flautas_crujientes_de_pollo",
@@ -11131,7 +11664,11 @@
       "fiberG": 4.1,
       "sugarG": 2.0,
       "sodiumMg": 390
-    }
+    },
+    "totalWeightGrams": 1180.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_03_churros_caseros_con_cajeta",
@@ -11226,7 +11763,11 @@
       "fiberG": 2.2,
       "sugarG": 28.0,
       "sodiumMg": 210
-    }
+    },
+    "totalWeightGrams": 1062.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_latam_03_flan_napolitano_cremoso",
@@ -11305,7 +11846,11 @@
       "fiberG": 0.1,
       "sugarG": 43.0,
       "sodiumMg": 220
-    }
+    },
+    "totalWeightGrams": 1155.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_latam_04_asado_de_tira_con_chimichurri_casero",
@@ -11393,7 +11938,13 @@
       "fiberG": 1.5,
       "sugarG": 0.8,
       "sodiumMg": 1250
-    }
+    },
+    "totalWeightGrams": 1495.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_latam_04_milanesa_a_la_napolitana_con_papas",
@@ -11490,7 +12041,12 @@
       "fiberG": 5.0,
       "sugarG": 4.0,
       "sodiumMg": 980
-    }
+    },
+    "totalWeightGrams": 2095.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_04_empanadas_argentinas_de_carne_cortada_a_cu",
@@ -11579,7 +12135,11 @@
       "fiberG": 2.1,
       "sugarG": 3.0,
       "sodiumMg": 520
-    }
+    },
+    "totalWeightGrams": 1434.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_04_locro_criollo_argentino",
@@ -11675,7 +12235,11 @@
       "fiberG": 11.0,
       "sugarG": 6.0,
       "sodiumMg": 680
-    }
+    },
+    "totalWeightGrams": 2230.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_04_choripan_con_salsa_criolla_fresca",
@@ -11763,7 +12327,11 @@
       "fiberG": 3.5,
       "sugarG": 4.5,
       "sodiumMg": 890
-    }
+    },
+    "totalWeightGrams": 1090.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_04_matambre_tiernizado_a_la_pizza",
@@ -11852,7 +12420,13 @@
       "fiberG": 1.2,
       "sugarG": 5.0,
       "sodiumMg": 760
-    }
+    },
+    "totalWeightGrams": 2440.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar",
+      "keto"
+    ]
   },
   {
     "id": "latam_latam_04_pastel_de_papas_argentino_gratinado",
@@ -11941,7 +12515,12 @@
       "fiberG": 4.5,
       "sugarG": 4.0,
       "sodiumMg": 580
-    }
+    },
+    "totalWeightGrams": 2165.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_04_noquis_de_papa_caseros_con_salsa_fileto",
@@ -12030,7 +12609,8 @@
       "fiberG": 6.0,
       "sugarG": 6.5,
       "sodiumMg": 420
-    }
+    },
+    "totalWeightGrams": 1580.0
   },
   {
     "id": "latam_latam_04_alfajores_de_maicena_con_dulce_de_leche",
@@ -12119,7 +12699,8 @@
       "fiberG": 1.8,
       "sugarG": 38.0,
       "sodiumMg": 110
-    }
+    },
+    "totalWeightGrams": 920.0
   },
   {
     "id": "latam_latam_04_chivito_uruguayo_completo",
@@ -12216,7 +12797,12 @@
       "fiberG": 3.0,
       "sugarG": 5.0,
       "sodiumMg": 1150
-    }
+    },
+    "totalWeightGrams": 870.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_05_arepas_reina_pepiada",
@@ -12312,7 +12898,11 @@
       "fiberG": 7.5,
       "sugarG": 3.1,
       "sodiumMg": 520
-    }
+    },
+    "totalWeightGrams": 1766.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_05_pabellon_criollo_venezolano",
@@ -12407,7 +12997,11 @@
       "fiberG": 12.0,
       "sugarG": 16.0,
       "sodiumMg": 480
-    }
+    },
+    "totalWeightGrams": 1980.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_05_tequenos_de_queso_blanco",
@@ -12494,7 +13088,12 @@
       "fiberG": 1.2,
       "sugarG": 1.0,
       "sodiumMg": 550
-    }
+    },
+    "totalWeightGrams": 1336.0,
+    "dietTags": [
+      "vegetariana",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_05_cachapas_de_maiz_tierno_con_queso_de_mano",
@@ -12582,7 +13181,11 @@
       "fiberG": 6.0,
       "sugarG": 14.0,
       "sodiumMg": 420
-    }
+    },
+    "totalWeightGrams": 1160.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_latam_05_asado_negro_venezolano",
@@ -12678,7 +13281,11 @@
       "fiberG": 2.5,
       "sugarG": 28.0,
       "sodiumMg": 410
-    }
+    },
+    "totalWeightGrams": 2385.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_05_hallacas_tradicionales_venezolanas",
@@ -12774,7 +13381,11 @@
       "fiberG": 6.5,
       "sugarG": 12.0,
       "sodiumMg": 680
-    }
+    },
+    "totalWeightGrams": 3220.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_05_patacon_zuliano_relleno_de_carne",
@@ -12869,7 +13480,11 @@
       "fiberG": 6.0,
       "sugarG": 10.0,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 1365.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_05_pisca_andina_venezolana",
@@ -12964,7 +13579,11 @@
       "fiberG": 3.0,
       "sugarG": 5.0,
       "sodiumMg": 490
-    }
+    },
+    "totalWeightGrams": 1808.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_05_bollos_pelones_en_salsa_de_tomate",
@@ -13059,7 +13678,11 @@
       "fiberG": 6.0,
       "sugarG": 7.0,
       "sodiumMg": 580
-    }
+    },
+    "totalWeightGrams": 1845.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_05_quesillo_venezolano_de_caramelo",
@@ -13139,7 +13762,11 @@
       "fiberG": 0.0,
       "sugarG": 50.0,
       "sodiumMg": 110
-    }
+    },
+    "totalWeightGrams": 1145.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_latam_06_feijoada_brasilena_tradicional",
@@ -13236,7 +13863,12 @@
       "fiberG": 12.4,
       "sugarG": 4.1,
       "sodiumMg": 980
-    }
+    },
+    "totalWeightGrams": 3072.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_06_pao_de_queijo_brasileno",
@@ -13325,7 +13957,12 @@
       "fiberG": 0.8,
       "sugarG": 1.2,
       "sodiumMg": 450
-    }
+    },
+    "totalWeightGrams": 695.0,
+    "dietTags": [
+      "vegetariana",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_06_moqueca_de_pescado_baiana",
@@ -13422,7 +14059,12 @@
       "fiberG": 3.1,
       "sugarG": 6.2,
       "sodiumMg": 520
-    }
+    },
+    "totalWeightGrams": 1605.0,
+    "dietTags": [
+      "alta_proteina",
+      "keto"
+    ]
   },
   {
     "id": "latam_latam_06_coxinha_de_pollo_brasilena",
@@ -13519,7 +14161,12 @@
       "fiberG": 2.5,
       "sugarG": 2.1,
       "sodiumMg": 610
-    }
+    },
+    "totalWeightGrams": 1580.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_06_strogonoff_de_pollo_al_estilo_brasileno",
@@ -13616,7 +14263,11 @@
       "fiberG": 1.5,
       "sugarG": 5.4,
       "sodiumMg": 580
-    }
+    },
+    "totalWeightGrams": 1310.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_06_picanha_a_la_plancha_con_farofa_crujiente",
@@ -13705,7 +14356,12 @@
       "fiberG": 3.2,
       "sugarG": 1.1,
       "sodiumMg": 790
-    }
+    },
+    "totalWeightGrams": 1370.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_06_bobo_de_camarones_cremoso",
@@ -13802,7 +14458,12 @@
       "fiberG": 4.5,
       "sugarG": 3.8,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 1910.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_06_escondidinho_de_carne_seca_y_yuca",
@@ -13891,7 +14552,12 @@
       "fiberG": 5.1,
       "sugarG": 3.2,
       "sodiumMg": 890
-    }
+    },
+    "totalWeightGrams": 1840.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_06_brigadeiros_tradicionales_de_chocolate",
@@ -13956,7 +14622,11 @@
       "fiberG": 2.1,
       "sugarG": 48.3,
       "sodiumMg": 110
-    }
+    },
+    "totalWeightGrams": 540.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_latam_06_pudim_brasileno_de_leche_condensada",
@@ -14029,7 +14699,11 @@
       "fiberG": 0.1,
       "sugarG": 60.1,
       "sodiumMg": 140
-    }
+    },
+    "totalWeightGrams": 1365.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_latam_07_pastel_de_choclo_chileno",
@@ -14124,7 +14798,11 @@
       "fiberG": 6.0,
       "sugarG": 12.0,
       "sodiumMg": 450
-    }
+    },
+    "totalWeightGrams": 2380.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_07_cazuela_chilena_de_vacuno",
@@ -14219,7 +14897,12 @@
       "fiberG": 7.0,
       "sugarG": 5.0,
       "sodiumMg": 520
-    }
+    },
+    "totalWeightGrams": 4140.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_07_empanadas_chilenas_de_pino_al_horno",
@@ -14314,7 +14997,11 @@
       "fiberG": 4.0,
       "sugarG": 5.0,
       "sodiumMg": 580
-    }
+    },
+    "totalWeightGrams": 2325.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_07_porotos_granados_con_mazamorra",
@@ -14409,7 +15096,8 @@
       "fiberG": 12.0,
       "sugarG": 7.0,
       "sodiumMg": 210
-    }
+    },
+    "totalWeightGrams": 1610.0
   },
   {
     "id": "latam_latam_07_curanto_en_olla_al_estilo_chilote",
@@ -14504,7 +15192,12 @@
       "fiberG": 6.0,
       "sugarG": 3.0,
       "sodiumMg": 980
-    }
+    },
+    "totalWeightGrams": 3740.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_07_caldillo_de_congrio_o_merluza",
@@ -14599,7 +15292,12 @@
       "fiberG": 4.0,
       "sugarG": 5.0,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 3010.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_07_humitas_chilenas_en_hoja_de_choclo",
@@ -14686,7 +15384,8 @@
       "fiberG": 7.0,
       "sugarG": 10.0,
       "sodiumMg": 310
-    }
+    },
+    "totalWeightGrams": 1460.0
   },
   {
     "id": "latam_latam_07_charquican_chileno_con_huevo_frito",
@@ -14781,7 +15480,11 @@
       "fiberG": 8.0,
       "sugarG": 7.0,
       "sodiumMg": 440
-    }
+    },
+    "totalWeightGrams": 2570.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_07_sopaipillas_chilenas_con_pebre_fresco",
@@ -14876,7 +15579,11 @@
       "fiberG": 4.0,
       "sugarG": 3.0,
       "sodiumMg": 320
-    }
+    },
+    "totalWeightGrams": 1560.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_07_mote_con_huesillo_tradicional",
@@ -14955,7 +15662,12 @@
       "fiberG": 7.0,
       "sugarG": 65.0,
       "sodiumMg": 15
-    }
+    },
+    "totalWeightGrams": 2425.0,
+    "dietTags": [
+      "vegetariana",
+      "vegana"
+    ]
   },
   {
     "id": "latam_latam_08_encebollado_ecuatoriano_de_albacora",
@@ -15049,7 +15761,11 @@
       "fiberG": 4.8,
       "sugarG": 5.1,
       "sodiumMg": 620
-    }
+    },
+    "totalWeightGrams": 3265.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_08_llapingachos_con_chorizo_y_huevo_frito",
@@ -15135,7 +15851,11 @@
       "fiberG": 5.2,
       "sugarG": 3.1,
       "sodiumMg": 780
-    }
+    },
+    "totalWeightGrams": 1606.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_08_seco_de_pollo_ecuatoriano_con_arroz_amaril",
@@ -15229,7 +15949,11 @@
       "fiberG": 3.5,
       "sugarG": 6.2,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 1685.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_08_bolon_de_verde_relleno_de_queso_y_chicharr",
@@ -15307,7 +16031,8 @@
       "fiberG": 4.5,
       "sugarG": 8.1,
       "sodiumMg": 680
-    }
+    },
+    "totalWeightGrams": 1335.0
   },
   {
     "id": "latam_latam_08_ceviche_ecuatoriano_de_camaron",
@@ -15401,7 +16126,11 @@
       "fiberG": 3.0,
       "sugarG": 9.5,
       "sodiumMg": 590
-    }
+    },
+    "totalWeightGrams": 1541.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_08_locro_de_papa_ecuatoriano_con_aguacate",
@@ -15487,7 +16216,11 @@
       "fiberG": 5.0,
       "sugarG": 4.0,
       "sodiumMg": 440
-    }
+    },
+    "totalWeightGrams": 2450.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_08_tigrillo_zarumeno_de_platano_verde",
@@ -15573,7 +16306,8 @@
       "fiberG": 4.2,
       "sugarG": 7.0,
       "sodiumMg": 530
-    }
+    },
+    "totalWeightGrams": 1200.0
   },
   {
     "id": "latam_latam_08_hornado_ecuatoriano_de_cerdo_con_mote",
@@ -15659,7 +16393,12 @@
       "fiberG": 6.0,
       "sugarG": 2.5,
       "sodiumMg": 850
-    }
+    },
+    "totalWeightGrams": 2387.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_08_fritada_ecuatoriana_de_cerdo",
@@ -15745,7 +16484,12 @@
       "fiberG": 4.5,
       "sugarG": 4.0,
       "sodiumMg": 610
-    }
+    },
+    "totalWeightGrams": 1976.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_08_espumilla_tradicional_de_guayaba",
@@ -15815,7 +16559,11 @@
       "fiberG": 3.0,
       "sugarG": 50.0,
       "sodiumMg": 65
-    }
+    },
+    "totalWeightGrams": 810.0,
+    "dietTags": [
+      "vegetariana"
+    ]
   },
   {
     "id": "latam_latam_09_gallo_pinto_costarricense",
@@ -15901,7 +16649,11 @@
       "fiberG": 6.0,
       "sugarG": 2.0,
       "sodiumMg": 320
-    }
+    },
+    "totalWeightGrams": 805.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_09_pupusas_salvadorenas_de_queso_y_frijol_con",
@@ -15987,7 +16739,11 @@
       "fiberG": 5.0,
       "sugarG": 3.0,
       "sodiumMg": 410
-    }
+    },
+    "totalWeightGrams": 1195.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_09_baleadas_hondurenas_tradicionales",
@@ -16065,7 +16821,12 @@
       "fiberG": 6.5,
       "sugarG": 2.1,
       "sodiumMg": 480
-    }
+    },
+    "totalWeightGrams": 880.0,
+    "dietTags": [
+      "vegetariana",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_09_pepian_de_pollo_guatemalteco",
@@ -16159,7 +16920,11 @@
       "fiberG": 4.5,
       "sugarG": 6.0,
       "sodiumMg": 390
-    }
+    },
+    "totalWeightGrams": 1640.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_09_casado_tipico_costarricense",
@@ -16245,7 +17010,11 @@
       "fiberG": 8.5,
       "sugarG": 14.0,
       "sodiumMg": 420
-    }
+    },
+    "totalWeightGrams": 1815.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_09_vigoron_nicaraguense_con_chicharron_y_ensa",
@@ -16331,7 +17100,11 @@
       "fiberG": 6.0,
       "sugarG": 5.0,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 1475.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_09_nacatamal_nicaraguense_casero",
@@ -16425,7 +17198,11 @@
       "fiberG": 7.0,
       "sugarG": 4.0,
       "sodiumMg": 450
-    }
+    },
+    "totalWeightGrams": 1350.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_09_sancocho_panameno_de_gallina_con_culantro",
@@ -16511,7 +17288,12 @@
       "fiberG": 5.0,
       "sugarG": 3.5,
       "sodiumMg": 380
-    }
+    },
+    "totalWeightGrams": 3145.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_09_sopa_de_caracol_hondurena_con_leche_de_coc",
@@ -16597,7 +17379,12 @@
       "fiberG": 6.0,
       "sugarG": 5.0,
       "sodiumMg": 490
-    }
+    },
+    "totalWeightGrams": 2115.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_09_arroz_con_guandu_y_coco_panameno",
@@ -16675,7 +17462,11 @@
       "fiberG": 5.5,
       "sugarG": 3.0,
       "sodiumMg": 310
-    }
+    },
+    "totalWeightGrams": 1235.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_10_ropa_vieja_cubana_desmechada",
@@ -16770,7 +17561,12 @@
       "fiberG": 3.0,
       "sugarG": 5.5,
       "sodiumMg": 580
-    }
+    },
+    "totalWeightGrams": 1495.0,
+    "dietTags": [
+      "alta_proteina",
+      "keto"
+    ]
   },
   {
     "id": "latam_latam_10_mofongo_puertorriqueno_con_camarones_al_aj",
@@ -16857,7 +17653,11 @@
       "fiberG": 6.5,
       "sugarG": 7.0,
       "sodiumMg": 750
-    }
+    },
+    "totalWeightGrams": 1690.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_10_arroz_moros_y_cristianos_cubano",
@@ -16952,7 +17752,13 @@
       "fiberG": 7.0,
       "sugarG": 2.0,
       "sodiumMg": 320
-    }
+    },
+    "totalWeightGrams": 1682.0,
+    "dietTags": [
+      "vegetariana",
+      "vegana",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_10_mangu_dominicano_con_los_tres_golpes",
@@ -17047,7 +17853,8 @@
       "fiberG": 5.0,
       "sugarG": 8.0,
       "sodiumMg": 910
-    }
+    },
+    "totalWeightGrams": 1600.0
   },
   {
     "id": "latam_latam_10_sancocho_dominicano_de_siete_carnes_simpli",
@@ -17142,7 +17949,12 @@
       "fiberG": 6.0,
       "sugarG": 4.0,
       "sodiumMg": 620
-    }
+    },
+    "totalWeightGrams": 2120.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_10_arroz_con_gandules_puertorriqueno",
@@ -17237,7 +18049,11 @@
       "fiberG": 6.0,
       "sugarG": 3.0,
       "sodiumMg": 480
-    }
+    },
+    "totalWeightGrams": 1610.0,
+    "dietTags": [
+      "sin_azucar"
+    ]
   },
   {
     "id": "latam_latam_10_pollo_guisado_dominicano",
@@ -17332,7 +18148,11 @@
       "fiberG": 1.5,
       "sugarG": 5.0,
       "sodiumMg": 420
-    }
+    },
+    "totalWeightGrams": 1142.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_10_picadillo_a_la_habanera_con_aceitunas_y_pa",
@@ -17427,7 +18247,11 @@
       "fiberG": 2.5,
       "sugarG": 10.0,
       "sodiumMg": 510
-    }
+    },
+    "totalWeightGrams": 1047.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_10_tostones_rellenos_de_pollo_al_estilo_carib",
@@ -17514,7 +18338,11 @@
       "fiberG": 5.0,
       "sugarG": 6.0,
       "sodiumMg": 410
-    }
+    },
+    "totalWeightGrams": 1528.0,
+    "dietTags": [
+      "alta_proteina"
+    ]
   },
   {
     "id": "latam_latam_10_tembleque_puertorriqueno_de_coco",
@@ -17593,6 +18421,2597 @@
       "fiberG": 1.0,
       "sugarG": 18.0,
       "sodiumMg": 90
+    },
+    "totalWeightGrams": 672.0,
+    "dietTags": [
+      "vegetariana",
+      "vegana"
+    ]
+  },
+  {
+    "id": "latam_diet_01_mousse_keto_de_cacao_y_aguacate_sin_azucar",
+    "title": "Mousse keto de cacao y aguacate sin azúcar",
+    "description": "Un postre cremoso y lujoso elaborado con aguacate maduro, cacao puro y endulzado con eritritol, perfecto para una dieta cetogénica.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 4,
+    "prepTimeMinutes": 10,
+    "cookTimeMinutes": 0,
+    "category": "Dulce",
+    "region": "Colombia",
+    "totalWeightGrams": 400.0,
+    "dietTags": [
+      "sin_azucar",
+      "keto",
+      "vegetariana"
+    ],
+    "ingredients": [
+      {
+        "name": "aguacate hass maduro",
+        "amount": 2.0,
+        "unit": "unidades",
+        "metricAmount": 300.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "cacao en polvo sin azúcar",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 50.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "eritritol en polvo",
+        "amount": 0.33,
+        "unit": "taza",
+        "metricAmount": 60.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "crema de leche",
+        "amount": 0.25,
+        "unit": "taza",
+        "metricAmount": 60.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "extracto de vainilla",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "pizca de sal marina",
+        "amount": 1.0,
+        "unit": "pizca",
+        "metricAmount": 1.0,
+        "metricUnit": "g",
+        "optional": true
+      }
+    ],
+    "instructions": [
+      "Cortar los aguacates por la mitad, retirar la semilla y extraer toda la pulpa limpia con la ayuda de una cuchara.",
+      "Colocar la pulpa de aguacate en el vaso de un procesador de alimentos o licuadora de alta potencia.",
+      "Añadir el cacao en polvo, el eritritol, la crema de leche, la vainilla y la pizca de sal marina.",
+      "Procesar a velocidad alta durante varios minutos hasta obtener una mezcla completamente suave, homogénea y brillante.",
+      "Repartir la mousse en cuatro recipientes individuales y refrigerar por lo menos una hora antes de servir bien fría."
+    ],
+    "nutrition": {
+      "calories": 245,
+      "proteinG": 4.5,
+      "carbsG": 12.0,
+      "fatG": 22.0,
+      "fiberG": 7.0,
+      "sugarG": 1.2,
+      "sodiumMg": 45
+    }
+  },
+  {
+    "id": "latam_diet_01_cheesecake_keto_de_frutos_rojos_sin_azucar",
+    "title": "Cheesecake keto de frutos rojos sin azúcar",
+    "description": "Mini tartas de queso individuales con base crujiente de almendra y una cobertura de frutos rojos naturales sin azúcar añadido.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 4,
+    "prepTimeMinutes": 20,
+    "cookTimeMinutes": 25,
+    "category": "Dulce",
+    "region": "México",
+    "totalWeightGrams": 450.0,
+    "dietTags": [
+      "sin_azucar",
+      "keto",
+      "vegetariana"
+    ],
+    "ingredients": [
+      {
+        "name": "harina de almendras",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 100.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "mantequilla sin sal derretida",
+        "amount": 3.0,
+        "unit": "cdas",
+        "metricAmount": 40.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "queso crema ablandado",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 220.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "eritritol granulado",
+        "amount": 0.33,
+        "unit": "taza",
+        "metricAmount": 60.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "huevo",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 50.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "frutos rojos congelados",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 80.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Precalentar el horno a 175 grados Celsius y preparar moldes para muffins con capacillos de papel.",
+      "Mezclar la harina de almendras con la mantequilla derretida y presionar una porción en el fondo de cada molde.",
+      "Batir el queso crema junto con el eritritol y el huevo hasta conseguir una crema uniforme sin grumos.",
+      "Verter la mezcla de queso sobre las bases de almendra en los moldes.",
+      "Hornear durante 20 a 25 minutos hasta que los bordes estén firmes, dejar enfriar y decorar con los frutos rojos triturados."
+    ],
+    "nutrition": {
+      "calories": 310,
+      "proteinG": 8.0,
+      "carbsG": 9.5,
+      "fatG": 28.0,
+      "fiberG": 3.0,
+      "sugarG": 3.5,
+      "sodiumMg": 180
+    }
+  },
+  {
+    "id": "latam_diet_01_brownie_keto_de_almendra_y_cacao_sin_azuca",
+    "title": "Brownie keto de almendra y cacao sin azúcar",
+    "description": "Un bizcocho de chocolate denso, húmedo y completamente libre de azúcares refinados, diseñado bajo los principios de la dieta cetogénica.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 6,
+    "prepTimeMinutes": 15,
+    "cookTimeMinutes": 20,
+    "category": "Dulce",
+    "region": "Argentina",
+    "totalWeightGrams": 420.0,
+    "dietTags": [
+      "sin_azucar",
+      "keto",
+      "vegetariana"
+    ],
+    "ingredients": [
+      {
+        "name": "harina de almendras",
+        "amount": 1.5,
+        "unit": "tazas",
+        "metricAmount": 150.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "cacao en polvo amargo",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 50.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "eritritol",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 90.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "mantequilla sin sal",
+        "amount": 4.0,
+        "unit": "cdas",
+        "metricAmount": 60.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "huevos",
+        "amount": 2.0,
+        "unit": "unidades",
+        "metricAmount": 100.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "extracto de vainilla",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "ml",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Precalentar el horno a 180 grados Celsius y engrasar un molde cuadrado pequeño con un poco de mantequilla.",
+      "Fundir la mantequilla a fuego bajo o en el microondas y dejar templar ligeramente.",
+      "En un recipiente hondo, mezclar la harina de almendras, el cacao en polvo y el eritritol.",
+      "Incorporar los huevos, la mantequilla fundida y la vainilla, batiendo enérgicamente hasta formar una masa espesa.",
+      "Verter la mezcla en el molde preparado y hornear por 20 minutos antes de cortar en porciones iguales."
+    ],
+    "nutrition": {
+      "calories": 210,
+      "proteinG": 6.0,
+      "carbsG": 8.0,
+      "fatG": 18.0,
+      "fiberG": 4.0,
+      "sugarG": 1.0,
+      "sodiumMg": 110
+    }
+  },
+  {
+    "id": "latam_diet_01_helado_cremoso_de_banano_y_cacao_sin_azuca",
+    "title": "Helado cremoso de banano y cacao sin azúcar",
+    "description": "Helado refrescante y natural hecho a base de banano congelado y cacao, sin azúcares añadidos ni lácteos.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 5,
+    "cookTimeMinutes": 0,
+    "category": "Dulce",
+    "region": "Ecuador",
+    "totalWeightGrams": 300.0,
+    "dietTags": [
+      "sin_azucar",
+      "vegetariana",
+      "vegana"
+    ],
+    "ingredients": [
+      {
+        "name": "bananos maduros congelados en rodajas",
+        "amount": 3.0,
+        "unit": "unidades",
+        "metricAmount": 250.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "cacao en polvo",
+        "amount": 2.0,
+        "unit": "cdas",
+        "metricAmount": 20.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "leche de almendras sin azúcar",
+        "amount": 0.25,
+        "unit": "taza",
+        "metricAmount": 60.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "extracto de vainilla",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "ml",
+        "optional": true
+      }
+    ],
+    "instructions": [
+      "Sacar las rodajas de banano del congelador y dejarlas reposar cinco minutos para facilitar el procesado.",
+      "Colocar las rodajas en el vaso de la licuadora o procesador de alimentos junto con el cacao en polvo.",
+      "Añadir la leche de almendras y el extracto de vainilla para ayudar al motor a triturar.",
+      "Procesar a intervalos cortos, bajando los restos de las paredes, hasta lograr una textura cremosa de helado suave.",
+      "Servir inmediatamente para disfrutar con una consistencia cremosa o llevar al congelador una hora si se prefiere más firme."
+    ],
+    "nutrition": {
+      "calories": 145,
+      "proteinG": 2.5,
+      "carbsG": 33.0,
+      "fatG": 1.5,
+      "fiberG": 5.0,
+      "sugarG": 18.0,
+      "sodiumMg": 35
+    }
+  },
+  {
+    "id": "latam_diet_01_panqueques_de_avena_y_manzana_sin_azucar_a",
+    "title": "Panqueques de avena y manzana sin azúcar añadido",
+    "description": "Panqueques esponjosos elaborados con harina de avena integral y puré de manzana natural que aporta dulzor sin necesidad de azúcares.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 3,
+    "prepTimeMinutes": 10,
+    "cookTimeMinutes": 15,
+    "category": "Dulce",
+    "region": "Chile",
+    "totalWeightGrams": 350.0,
+    "dietTags": [
+      "sin_azucar",
+      "vegetariana"
+    ],
+    "ingredients": [
+      {
+        "name": "harina de avena",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 100.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "manzana rallada finamente",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 120.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "huevo",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 50.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "leche descremada o vegetal",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 120.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "polvo para hornear",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "canela en polvo",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 4.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "En un tazón grande, mezclar la harina de avena, el polvo para hornear y la canela en polvo.",
+      "Agregar el huevo, la leche elegida y la manzana previamente rallada con todo su jugo.",
+      "Integrar todos los ingredientes con un batidor de globo hasta obtener una masa homogénea y sin grumos.",
+      "Calentar una sartén antiadherente a fuego medio y engrasar ligeramente con un toque de aceite.",
+      "Verter porciones de masa para formar cada panqueque, cocinar hasta que salgan burbujas en la superficie y voltear por un minuto más."
+    ],
+    "nutrition": {
+      "calories": 165,
+      "proteinG": 6.5,
+      "carbsG": 29.0,
+      "fatG": 3.0,
+      "fiberG": 4.5,
+      "sugarG": 6.0,
+      "sodiumMg": 120
+    }
+  },
+  {
+    "id": "latam_diet_01_trufas_veganas_de_coco_y_cacao_sin_azucar",
+    "title": "Trufas veganas de coco y cacao sin azúcar",
+    "description": "Bocaditos energéticos y saludables hechos con dátiles naturales, coco rallado y cacao puro, sin rastro de azúcares refinados.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 5,
+    "prepTimeMinutes": 15,
+    "cookTimeMinutes": 0,
+    "category": "Dulce",
+    "region": "Costa Rica",
+    "totalWeightGrams": 250.0,
+    "dietTags": [
+      "sin_azucar",
+      "vegetariana",
+      "vegana"
+    ],
+    "ingredients": [
+      {
+        "name": "dátiles sin hueso",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 150.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "cacao en polvo",
+        "amount": 3.0,
+        "unit": "cdas",
+        "metricAmount": 30.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "coco rallado sin azúcar",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 40.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "aceite de coco",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "extracto de vainilla",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "ml",
+        "optional": true
+      }
+    ],
+    "instructions": [
+      "Si los dátiles están muy secos, remojarlos en agua tibia durante 10 minutos y escurrirlos muy bien antes de usar.",
+      "Colocar los dátiles en el procesador de alimentos junto con el aceite de coco y la vainilla, triturando hasta formar una pasta pegajosa.",
+      "Agregar el cacao en polvo y la mitad del coco rallado, procesando nuevamente hasta que todo se integre por completo.",
+      "Tomar porciones pequeñas de la masa con las manos y darles forma de esferas compactas.",
+      "Rebozar cada trufa en el resto del coco rallado reservado y guardar en refrigeración antes de consumir."
+    ],
+    "nutrition": {
+      "calories": 180,
+      "proteinG": 2.2,
+      "carbsG": 28.0,
+      "fatG": 8.5,
+      "fiberG": 4.5,
+      "sugarG": 21.0,
+      "sodiumMg": 10
+    }
+  },
+  {
+    "id": "latam_diet_01_flan_de_vainilla_keto_sin_azucar",
+    "title": "Flan de vainilla keto sin azúcar",
+    "description": "Un clásico postre de textura sedosa adaptado para la dieta cetogénica, endulzado con eritritol y preparado al baño maría.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 4,
+    "prepTimeMinutes": 15,
+    "cookTimeMinutes": 40,
+    "category": "Dulce",
+    "region": "Venezuela",
+    "totalWeightGrams": 450.0,
+    "dietTags": [
+      "sin_azucar",
+      "keto",
+      "vegetariana"
+    ],
+    "ingredients": [
+      {
+        "name": "crema de leche",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 240.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "leche de almendras sin azúcar",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 120.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "huevos",
+        "amount": 3.0,
+        "unit": "unidades",
+        "metricAmount": 150.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "eritritol en polvo",
+        "amount": 0.33,
+        "unit": "taza",
+        "metricAmount": 60.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "extracto de vainilla natural",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 10.0,
+        "metricUnit": "ml",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Precalentar el horno a 170 grados Celsius y preparar una bandeja honda con agua caliente para el baño maría.",
+      "En un recipiente hondo, batir los huevos junto con el eritritol en polvo y la vainilla hasta que estén bien integrados.",
+      "Incorporar la crema de leche y la leche de almendras, mezclando suavemente para evitar exceso de espuma.",
+      "Verter la mezcla líquida en moldes individuales aptos para horno.",
+      "Colocar los moldes dentro de la bandeja con agua y hornear durante 40 minutos hasta que el centro esté firme, luego enfriar y refrigerar."
+    ],
+    "nutrition": {
+      "calories": 220,
+      "proteinG": 6.5,
+      "carbsG": 3.5,
+      "fatG": 21.0,
+      "fiberG": 0.2,
+      "sugarG": 2.0,
+      "sodiumMg": 85
+    }
+  },
+  {
+    "id": "latam_diet_01_galletas_keto_de_mantequilla_de_mani_sin_a",
+    "title": "Galletas keto de mantequilla de maní sin azúcar",
+    "description": "Galletas crujientes y aromáticas preparadas con mantequilla de maní natural y eritritol, ideales para un antojo sin carbohidratos.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 6,
+    "prepTimeMinutes": 10,
+    "cookTimeMinutes": 12,
+    "category": "Dulce",
+    "region": "Panamá",
+    "totalWeightGrams": 300.0,
+    "dietTags": [
+      "sin_azucar",
+      "keto",
+      "vegetariana"
+    ],
+    "ingredients": [
+      {
+        "name": "mantequilla de maní natural sin azúcar",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 250.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "eritritol granulado",
+        "amount": 0.33,
+        "unit": "taza",
+        "metricAmount": 60.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "huevo",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 50.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "extracto de vainilla",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "pizca de sal",
+        "amount": 1.0,
+        "unit": "pizca",
+        "metricAmount": 1.0,
+        "metricUnit": "g",
+        "optional": true
+      }
+    ],
+    "instructions": [
+      "Precalentar el horno a 180 grados Celsius y forrar una bandeja para hornear con papel manteca o silicona.",
+      "En un bol mediano, mezclar la mantequilla de maní con el eritritol y el huevo hasta obtener una masa uniforme.",
+      "Añadir el extracto de vainilla y la pizca de sal, integrando bien todos los componentes.",
+      "Formar bolitas de masa del mismo tamaño, colocarlas en la bandeja y aplanarlas ligeramente con un tenedor formando un patrón cruzado.",
+      "Hornear de 10 a 12 minutos hasta que los bordes comiencen a dorarse, retirar y dejar enfriar por completo para que adquieran firmeza."
+    ],
+    "nutrition": {
+      "calories": 215,
+      "proteinG": 8.5,
+      "carbsG": 6.0,
+      "fatG": 18.0,
+      "fiberG": 2.0,
+      "sugarG": 2.0,
+      "sodiumMg": 90
+    }
+  },
+  {
+    "id": "latam_diet_01_pudin_vegano_de_chia_coco_y_maracuya_sin_a",
+    "title": "Pudín vegano de chía, coco y maracuyá sin azúcar",
+    "description": "Un pudín refrescante y tropical elaborado con semillas de chía hidratadas en leche de coco y coronado con pulpa de maracuyá natural.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 10,
+    "cookTimeMinutes": 0,
+    "category": "Dulce",
+    "region": "Colombia",
+    "totalWeightGrams": 320.0,
+    "dietTags": [
+      "sin_azucar",
+      "vegetariana",
+      "vegana"
+    ],
+    "ingredients": [
+      {
+        "name": "semillas de chía",
+        "amount": 0.33,
+        "unit": "taza",
+        "metricAmount": 50.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "leche de coco ligera",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 240.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "pulpa de maracuyá natural",
+        "amount": 0.25,
+        "unit": "taza",
+        "metricAmount": 50.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "estevia líquida",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "ml",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "En un recipiente de vidrio, mezclar las semillas de chía junto con la leche de coco ligera y la estevia líquida.",
+      "Remover enérgicamente con una cuchara durante dos minutos para evitar que se formen grumos de chía.",
+      "Cubrir el recipiente y llevarlo al refrigerador durante al menos cuatro horas o toda la noche hasta que adquiera consistencia de pudín.",
+      "Al momento de servir, revolver ligeramente la mezcla y colocar encima la pulpa fresca de maracuyá.",
+      "Disfrutar frío como postre ligero o desayuno nutritivo."
+    ],
+    "nutrition": {
+      "calories": 165,
+      "proteinG": 5.0,
+      "carbsG": 16.0,
+      "fatG": 9.5,
+      "fiberG": 10.0,
+      "sugarG": 3.0,
+      "sodiumMg": 15
+    }
+  },
+  {
+    "id": "latam_diet_01_mug_cake_proteico_de_chocolate_sin_azucar",
+    "title": "Mug cake proteico de chocolate sin azúcar",
+    "description": "Un pastelito individual de taza con alto contenido proteico, cacao y sin azúcares añadidos, listo en menos de cinco minutos.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 1,
+    "prepTimeMinutes": 3,
+    "cookTimeMinutes": 2,
+    "category": "Dulce",
+    "region": "Brasil",
+    "totalWeightGrams": 150.0,
+    "dietTags": [
+      "sin_azucar",
+      "alta_proteina",
+      "vegetariana"
+    ],
+    "ingredients": [
+      {
+        "name": "proteína en polvo sabor chocolate",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 30.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "harina de avena",
+        "amount": 2.0,
+        "unit": "cdas",
+        "metricAmount": 20.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "cacao en polvo",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 10.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "huevo",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 50.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "leche descremada",
+        "amount": 3.0,
+        "unit": "cdas",
+        "metricAmount": 45.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "polvo para hornear",
+        "amount": 0.5,
+        "unit": "cdta",
+        "metricAmount": 2.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Tomar una taza apta para microondas y engrasar ligeramente el interior con un poco de aceite.",
+      "Agregar la proteína en polvo, la harina de avena, el cacao en polvo y el polvo para hornear, mezclando los secos.",
+      "Añadir el huevo y la leche descremada directamente en la taza.",
+      "Bater con un tenedor hasta obtener una mezcla suave y homogénea que no rebase la mitad de la capacidad de la taza.",
+      "Cocinar en el microondas a potencia máxima durante 90 a 120 segundos, retirar con cuidado y dejar templar antes de comer."
+    ],
+    "nutrition": {
+      "calories": 225,
+      "proteinG": 26.0,
+      "carbsG": 14.0,
+      "fatG": 6.5,
+      "fiberG": 3.0,
+      "sugarG": 2.5,
+      "sodiumMg": 210
+    }
+  },
+  {
+    "id": "latam_diet_02_pollo_al_ajillo_con_brocoli_salteado_keto",
+    "title": "Pollo al ajillo con brócoli salteado keto",
+    "description": "Jugosos trozos de pollo salteados con abundante ajo y mantequilla, acompañados de floretes de brócoli salteados.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 15,
+    "cookTimeMinutes": 20,
+    "category": "Almuerzo",
+    "region": "Colombia",
+    "totalWeightGrams": 650.0,
+    "dietTags": [
+      "keto",
+      "sin_azucar",
+      "alta_proteina"
+    ],
+    "ingredients": [
+      {
+        "name": "Pechuga de pollo",
+        "amount": 2.0,
+        "unit": "unidades",
+        "metricAmount": 400.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Dientes de ajo",
+        "amount": 5.0,
+        "unit": "diente",
+        "metricAmount": 20.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Mantequilla",
+        "amount": 3.0,
+        "unit": "cda",
+        "metricAmount": 45.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Brócoli",
+        "amount": 2.0,
+        "unit": "tazas",
+        "metricAmount": 180.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Aceite de oliva",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Sal marina",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Cortar las pechugas de pollo en cubos medianos y salpimentar al gusto con la sal marina.",
+      "Picar finamente los dientes de ajo para asegurar que liberen todo su aroma al cocinar.",
+      "Calentar el aceite de oliva y la mitad de la mantequilla en una sartén grande a fuego medio.",
+      "Dorar los cubos de pollo en la sartén hasta que estén bien cocidos por dentro y dorados por fuera.",
+      "Agregar el resto de la mantequilla y el ajo picado, salteando durante un minuto sin dejar que se queme.",
+      "Incorporar los floretes de brócoli en otra sartén con un chorrito de agua y cocinar al vapor hasta que estén tiernos pero crujientes.",
+      "Servir el pollo al ajillo caliente sobre una cama de brócoli salteado."
+    ],
+    "nutrition": {
+      "calories": 420,
+      "proteinG": 45.5,
+      "carbsG": 6.2,
+      "fatG": 23.0,
+      "fiberG": 3.1,
+      "sugarG": 1.5,
+      "sodiumMg": 580
+    }
+  },
+  {
+    "id": "latam_diet_02_salmon_a_la_plancha_con_esparragos_y_mante",
+    "title": "Salmón a la plancha con espárragos y mantequilla de limón keto",
+    "description": "Filete de salmón fresco cocinado a la plancha con crujientes espárragos y una emulsión de mantequilla y limón.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 10,
+    "cookTimeMinutes": 15,
+    "category": "Cena",
+    "region": "Chile",
+    "totalWeightGrams": 550.0,
+    "dietTags": [
+      "keto",
+      "sin_azucar",
+      "alta_proteina"
+    ],
+    "ingredients": [
+      {
+        "name": "Filete de salmón",
+        "amount": 2.0,
+        "unit": "unidades",
+        "metricAmount": 350.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Espárragos verdes",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 120.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Mantequilla",
+        "amount": 2.0,
+        "unit": "cda",
+        "metricAmount": 30.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Jugo de limón",
+        "amount": 2.0,
+        "unit": "cda",
+        "metricAmount": 30.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Aceite de aguacate",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Pizca de pimienta",
+        "amount": 1.0,
+        "unit": "pizca",
+        "metricAmount": 2.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Limpiar los espárragos retirando la parte inferior dura de los tallos.",
+      "Calentar el aceite de aguacate en una sartén antiadherente a fuego medio-alto.",
+      "Colocar los filetes de salmón con la piel hacia abajo y cocinar durante cuatro minutos.",
+      "Voltear el salmón y añadir los espárragos alrededor en la misma sartén para que se doren ligeramente.",
+      "Derretir la mantequilla en un tazón pequeño junto con el jugo de limón y verter sobre el salmón y los espárragos.",
+      "Cocinar por tres minutos más hasta que el pescado esté en su punto exacto.",
+      "Retirar del fuego, espolvorear la pimienta y servir inmediatamente."
+    ],
+    "nutrition": {
+      "calories": 460,
+      "proteinG": 38.0,
+      "carbsG": 4.1,
+      "fatG": 32.5,
+      "fiberG": 2.0,
+      "sugarG": 1.2,
+      "sodiumMg": 310
+    }
+  },
+  {
+    "id": "latam_diet_02_omelette_alto_en_proteina_de_claras_espina",
+    "title": "Omelette alto en proteína de claras, espinaca y queso fresco",
+    "description": "Tortilla ligera y esponjosa elaborada con claras de huevo, espinacas frescas y un toque de queso fresco latino.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 1,
+    "prepTimeMinutes": 5,
+    "cookTimeMinutes": 7,
+    "category": "Desayuno",
+    "region": "México",
+    "totalWeightGrams": 280.0,
+    "dietTags": [
+      "alta_proteina",
+      "vegetariana",
+      "sin_azucar"
+    ],
+    "ingredients": [
+      {
+        "name": "Claras de huevo",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 240.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Espinacas frescas",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 30.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Queso fresco desmenuzado",
+        "amount": 3.0,
+        "unit": "cda",
+        "metricAmount": 40.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Aceite de oliva",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Sal",
+        "amount": 1.0,
+        "unit": "pizca",
+        "metricAmount": 2.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Batir las claras de huevo en un recipiente hondo junto con la pizca de sal hasta que estén ligeramente espumosas.",
+      "Calentar el aceite de oliva en una sartén mediana a fuego medio.",
+      "Añadir las hojas de espinaca picadas a la sartén y saltear durante un minuto hasta que reduzcan su tamaño.",
+      "Verter las claras batidas sobre las espinacas cubriendo toda la superficie de la sartén.",
+      "Dejar cocinar a fuego lento hasta que los bordes comiencen a despegarse y la superficie esté casi firme.",
+      "Colocar el queso fresco desmenuzado en una de las mitades de la tortilla.",
+      "Doblar el omelette por la mitad, retirar del fuego y servir caliente."
+    ],
+    "nutrition": {
+      "calories": 210,
+      "proteinG": 31.0,
+      "carbsG": 3.5,
+      "fatG": 8.0,
+      "fiberG": 1.2,
+      "sugarG": 1.0,
+      "sodiumMg": 520
+    }
+  },
+  {
+    "id": "latam_diet_02_bowl_keto_de_carne_molida_aguacate_y_huevo",
+    "title": "Bowl keto de carne molida, aguacate y huevo pochado",
+    "description": "Delicioso plato en tazón con base de carne molida sazonada, rodajas de aguacate fresco y un huevo pochado encima.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 10,
+    "cookTimeMinutes": 15,
+    "category": "Almuerzo",
+    "region": "Argentina",
+    "totalWeightGrams": 600.0,
+    "dietTags": [
+      "keto",
+      "alta_proteina",
+      "sin_azucar"
+    ],
+    "ingredients": [
+      {
+        "name": "Carne molida de res magra",
+        "amount": 2.0,
+        "unit": "tazas",
+        "metricAmount": 400.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Aguacate maduro",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 150.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Huevos",
+        "amount": 2.0,
+        "unit": "unidades",
+        "metricAmount": 100.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Cebolla picada",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 50.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Aceite de coco",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Sal",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Calentar el aceite de coco en una sartén a fuego medio y sofreír la cebolla picada hasta que esté transparente.",
+      "Incorporar la carne molida de res a la sartén, sazonar con sal y cocinar hasta que esté completamente dorada y sin jugos rosados.",
+      "Mientras tanto, calentar una olla con agua y un chorrito de vinagre para preparar los huevos pochados.",
+      "Romper cada huevo en un tazón pequeño y deslizarlo suavemente en el agua hirviendo a fuego muy bajo durante tres minutos.",
+      "Retirar los huevos con una cuchara ranurada y escurrir el exceso de agua.",
+      "Dividir la carne cocida en dos tazones hondos como base principal.",
+      "Disponer el aguacate en rodajas a un lado y colocar el huevo pochado justo encima de la carne antes de servir."
+    ],
+    "nutrition": {
+      "calories": 510,
+      "proteinG": 42.0,
+      "carbsG": 7.5,
+      "fatG": 34.0,
+      "fiberG": 4.5,
+      "sugarG": 1.8,
+      "sodiumMg": 610
+    }
+  },
+  {
+    "id": "latam_diet_02_pechuga_rellena_de_espinaca_y_ricotta_alta",
+    "title": "Pechuga rellena de espinaca y ricotta alta en proteína",
+    "description": "Pechuga de pollo jugosa rellena con una mezcla cremosa de queso ricotta y espinacas salteadas.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 15,
+    "cookTimeMinutes": 25,
+    "category": "Almuerzo",
+    "region": "Colombia",
+    "totalWeightGrams": 580.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ],
+    "ingredients": [
+      {
+        "name": "Pechuga de pollo",
+        "amount": 2.0,
+        "unit": "unidades",
+        "metricAmount": 400.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Queso ricotta",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 100.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Espinacas",
+        "amount": 1.5,
+        "unit": "tazas",
+        "metricAmount": 50.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Aceite de oliva",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Ajo en polvo",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 4.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Sal y pimienta",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Precalentar el horno a 190 grados Celsius.",
+      "En un tazón pequeño, mezclar el queso ricotta con las espinacas previamente picadas, el ajo en polvo, la sal y la pimienta.",
+      "Hacer un corte horizontal en forma de bolsillo en cada pechuga de pollo, cuidando de no perforarlas por completo.",
+      "Rellenть el interior de cada pechuga con la mezcla de ricotta y espinaca, cerrando con palillos si es necesario.",
+      "Calentar el aceite de oliva en una sartén apta para horno y dorar las pechugas rellenas por ambos lados durante tres minutos.",
+      "Transferir la sartén al horno precalentado y hornear durante veinte minutos hasta que el pollo esté completamente cocido.",
+      "Retirar los palillos, dejar reposar cinco minutos y cortar en rodajas gruesas antes de servir."
+    ],
+    "nutrition": {
+      "calories": 390,
+      "proteinG": 52.0,
+      "carbsG": 4.2,
+      "fatG": 18.0,
+      "fiberG": 1.1,
+      "sugarG": 1.5,
+      "sodiumMg": 540
+    }
+  },
+  {
+    "id": "latam_diet_02_camarones_al_ajillo_con_fideos_de_calabaci",
+    "title": "Camarones al ajillo con fideos de calabacín keto",
+    "description": "Camarones jugosos saltados en aceite de oliva y ajo, servidos sobre finos fideos espiralizados de calabacín.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 15,
+    "cookTimeMinutes": 10,
+    "category": "Cena",
+    "region": "Ecuador",
+    "totalWeightGrams": 500.0,
+    "dietTags": [
+      "keto",
+      "alta_proteina",
+      "sin_azucar"
+    ],
+    "ingredients": [
+      {
+        "name": "Camarones limpios",
+        "amount": 2.0,
+        "unit": "tazas",
+        "metricAmount": 300.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Calabacines medianos",
+        "amount": 2.0,
+        "unit": "unidades",
+        "metricAmount": 250.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Dientes de ajo",
+        "amount": 4.0,
+        "unit": "diente",
+        "metricAmount": 15.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Aceite de oliva",
+        "amount": 2.0,
+        "unit": "cda",
+        "metricAmount": 30.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Mantequilla",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Sal",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Lavar los calabacines y cortarlos en forma de fideos largos utilizando un espiralizador de verduras.",
+      "Picar los dientes de ajo finamente.",
+      "Calentar el aceite de oliva y la mantequilla en una sartén grande a fuego medio.",
+      "Agregar el ajo picado y los camarones limpios, salteando durante tres minutos hasta que los camarones se tornen rosados.",
+      "Retirar los camarones de la sartén y reservarlos en un plato.",
+      "En la misma sartén con los jugos restantes, añadir los fideos de calabacín y saltear por solo dos minutos para evitar que suelten demasiada agua.",
+      "Devolver los camarones a la sartén, mezclar todo con cuidado, sazonar con sal y servir de inmediato."
+    ],
+    "nutrition": {
+      "calories": 310,
+      "proteinG": 34.0,
+      "carbsG": 6.8,
+      "fatG": 16.5,
+      "fiberG": 2.1,
+      "sugarG": 3.2,
+      "sodiumMg": 590
+    }
+  },
+  {
+    "id": "latam_diet_02_ensalada_alta_en_proteina_de_atun_huevo_co",
+    "title": "Ensalada alta en proteína de atún, huevo cocido y aguacate",
+    "description": "Refrescante ensalada nutritiva con trozos de atún en agua, huevos duros y cubos de aguacate cremoso.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 10,
+    "cookTimeMinutes": 10,
+    "category": "Almuerzo",
+    "region": "Venezuela",
+    "totalWeightGrams": 520.0,
+    "dietTags": [
+      "alta_proteina",
+      "sin_azucar"
+    ],
+    "ingredients": [
+      {
+        "name": "Atún en agua",
+        "amount": 2.0,
+        "unit": "tazas",
+        "metricAmount": 300.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Huevos",
+        "amount": 2.0,
+        "unit": "unidades",
+        "metricAmount": 100.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Aguacate",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 150.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Tomates cherry",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 120.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Aceite de oliva",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Jugo de limón",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Sal",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Colocar los huevos en una olla con agua hirviendo durante diez minutos para obtener huevos duros.",
+      "Retirar los huevos del agua caliente, sumergir en agua fría, pelar y cortar en cuartos.",
+      "Escurrir el exceso de líquido del atún en lata y desmenuzarlo en un bol grande.",
+      "Cortar los tomates cherry por la mitad y el aguacate en cubos medianos.",
+      "Agregar los tomates, el aguacate y los cuartos de huevo al bol con el atún.",
+      "Preparar un aderezo mezclando el aceite de oliva, el jugo de limón y la sal en un recipiente pequeño.",
+      "Verter el aderezo sobre la ensalada, remover suavemente y servir fría."
+    ],
+    "nutrition": {
+      "calories": 380,
+      "proteinG": 44.0,
+      "carbsG": 8.5,
+      "fatG": 19.0,
+      "fiberG": 5.0,
+      "sugarG": 3.0,
+      "sodiumMg": 640
+    }
+  },
+  {
+    "id": "latam_diet_02_tacos_keto_en_hojas_de_lechuga_con_carne_d",
+    "title": "Tacos keto en hojas de lechuga con carne desmechada",
+    "description": "Crujientes hojas de lechuga utilizadas como tortillas para rellenar con tierna carne desmechada de res.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 15,
+    "cookTimeMinutes": 20,
+    "category": "Almuerzo",
+    "region": "México",
+    "totalWeightGrams": 550.0,
+    "dietTags": [
+      "keto",
+      "alta_proteina",
+      "sin_azucar"
+    ],
+    "ingredients": [
+      {
+        "name": "Carne desmechada de res",
+        "amount": 2.0,
+        "unit": "tazas",
+        "metricAmount": 350.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Hojas de lechuga americana",
+        "amount": 6.0,
+        "unit": "unidades",
+        "metricAmount": 120.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Cebolla morada picada",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 50.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Cilantro fresco picado",
+        "amount": 0.25,
+        "unit": "taza",
+        "metricAmount": 15.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Aceite de oliva",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Sal",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Lavar muy bien las hojas de lechuga y secarlas completamente con papel absorbente.",
+      "Calentar el aceite de oliva en una sartén a fuego medio.",
+      "Añadir la cebolla morada picada y sofreír hasta que esté translúcida.",
+      "Incorporar la carne desmechada de res a la sartén junto con la sal, calentando durante cinco minutos hasta que esté bien caliente.",
+      "Disponer las hojas de lechuga sobre una bandeja limpia simulando una base de tacos.",
+      "Rellenar cada hoja de lechuga con porciones generosas de la carne desmechada caliente.",
+      "Decorar con el cilantro fresco picado por encima y servir de inmediato."
+    ],
+    "nutrition": {
+      "calories": 340,
+      "proteinG": 42.0,
+      "carbsG": 5.2,
+      "fatG": 16.0,
+      "fiberG": 2.2,
+      "sugarG": 2.0,
+      "sodiumMg": 510
+    }
+  },
+  {
+    "id": "latam_diet_02_bowl_alto_en_proteina_de_pollo_a_la_planch",
+    "title": "Bowl alto en proteína de pollo a la plancha, quinua y garbanzos",
+    "description": "Tazón completo y energético con pechuga de pollo a la plancha, quinua nutritiva y garbanzos tiernos.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 15,
+    "cookTimeMinutes": 20,
+    "category": "Almuerzo",
+    "region": "Perú",
+    "totalWeightGrams": 650.0,
+    "dietTags": [
+      "alta_proteina",
+      "vegetariana",
+      "sin_azucar"
+    ],
+    "ingredients": [
+      {
+        "name": "Pechuga de pollo cocida",
+        "amount": 1.5,
+        "unit": "tazas",
+        "metricAmount": 300.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Quinua cocida",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 180.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Garbanzos cocidos",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 100.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Espinacas",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 30.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Aceite de oliva",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Sal",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Cocinar la quinua en agua hirviendo con una pizca de sal durante quince minutos y reservar.",
+      "Cortar la pechuga de pollo en tiras delgadas.",
+      "Calentar el aceite de oliva en una sartén a fuego medio y dorar las tiras de pollo hasta que estén bien cocidas.",
+      "Enjuagar y escurrir los garbanzos cocidos.",
+      "Tomar dos tazones hondos y colocar una base de espinacas frescas en cada uno.",
+      "Dividir la quinua cocida, los garbanzos y el pollo dorado en los tazones formando secciones ordenadas.",
+      "Mezclar suavemente antes de consumir o disfrutar directamente."
+    ],
+    "nutrition": {
+      "calories": 480,
+      "proteinG": 50.0,
+      "carbsG": 44.0,
+      "fatG": 11.5,
+      "fiberG": 7.0,
+      "sugarG": 2.5,
+      "sodiumMg": 490
+    }
+  },
+  {
+    "id": "latam_diet_02_filete_de_merluza_al_horno_con_pure_de_col",
+    "title": "Filete de merluza al horno con puré de coliflor keto",
+    "description": "Suave filete de merluza horneado al punto, servido con un cremoso puré de coliflor sin carbohidratos.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 15,
+    "cookTimeMinutes": 25,
+    "category": "Cena",
+    "region": "Uruguay",
+    "totalWeightGrams": 600.0,
+    "dietTags": [
+      "keto",
+      "alta_proteina",
+      "sin_azucar"
+    ],
+    "ingredients": [
+      {
+        "name": "Filetes de merluza",
+        "amount": 2.0,
+        "unit": "unidades",
+        "metricAmount": 350.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Coliflor",
+        "amount": 3.0,
+        "unit": "tazas",
+        "metricAmount": 250.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Mantequilla",
+        "amount": 2.0,
+        "unit": "cda",
+        "metricAmount": 30.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Queso crema",
+        "amount": 2.0,
+        "unit": "cda",
+        "metricAmount": 30.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "Aceite de oliva",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "Sal y pimienta",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Precalentar el horno a 200 grados Celsius.",
+      "Cortar la coliflor en floretes y cocinarlos en agua hirviendo con sal durante diez minutos hasta que estén muy suaves.",
+      "Colocar los filetes de merluza en una bandeja para hornear, untar con el aceite de oliva, sal y pimienta.",
+      "Hornear la merluza durante quince minutos hasta que el pescado esté bien cocido y se desmenuce fácilmente.",
+      "Escurrir perfectamente los floretes de coliflor cocidos y pasarlos al procesador de alimentos.",
+      "Añadir la mantequilla y el queso crema a la coliflor, procesando hasta obtener un puré suave y cremoso.",
+      "Servir el filete de merluza caliente acompañado del puré de coliflor keto."
+    ],
+    "nutrition": {
+      "calories": 360,
+      "proteinG": 41.0,
+      "carbsG": 7.2,
+      "fatG": 18.5,
+      "fiberG": 3.4,
+      "sugarG": 2.8,
+      "sodiumMg": 530
+    }
+  },
+  {
+    "id": "latam_diet_03_curry_vegano_cremoso_de_garbanzos_leche_de",
+    "title": "Curry vegano cremoso de garbanzos, leche de coco y espinaca",
+    "description": "Un plato reconfortante y lleno de sabor tropical, ideal para una cena ligera pero nutritiva con ingredientes frescos.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 4,
+    "prepTimeMinutes": 15,
+    "cookTimeMinutes": 25,
+    "category": "Cena",
+    "region": "Colombia",
+    "totalWeightGrams": 1200.0,
+    "dietTags": [
+      "vegana",
+      "vegetariana"
+    ],
+    "ingredients": [
+      {
+        "name": "garbanzos cocidos",
+        "amount": 2.0,
+        "unit": "tazas",
+        "metricAmount": 400.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "leche de coco",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 240.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "espinaca fresca",
+        "amount": 3.0,
+        "unit": "tazas",
+        "metricAmount": 150.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "cebolla blanca",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 120.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "diente de ajo",
+        "amount": 2.0,
+        "unit": "diente",
+        "metricAmount": 10.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "aceite de coco",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "curry en polvo",
+        "amount": 2.0,
+        "unit": "cdta",
+        "metricAmount": 10.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Calentar el aceite de coco en una sartén grande a fuego medio y sofreír la cebolla picada junto con los dientes de ajo machacados hasta que estén translúcidos.",
+      "Agregar el curry en polvo y cocinar durante un minuto sin dejar de remover para liberar los aromas de las especias.",
+      "Incorporar los garbanzos cocidos y la leche de coco, bajando el fuego para que los sabores se integren durante quince minutos.",
+      "Añadir las hojas de espinaca fresca al final y cocinar por tres minutos más hasta que se reduzcan e integren con la salsa cremosa.",
+      "Retirar del fuego y servir caliente acompañado de arroz integral o solo."
+    ],
+    "nutrition": {
+      "calories": 320,
+      "proteinG": 11.5,
+      "carbsG": 28.0,
+      "fatG": 18.0,
+      "fiberG": 7.5,
+      "sugarG": 4.2,
+      "sodiumMg": 240
+    }
+  },
+  {
+    "id": "latam_diet_03_tacos_veganos_de_lentejas_especiadas_y_agu",
+    "title": "Tacos veganos de lentejas especiadas y aguacate",
+    "description": "Deliciosas tortillas de maíz rellenas de un guiso aromático de lentejas y coronadas con aguacate fresco.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 3,
+    "prepTimeMinutes": 10,
+    "cookTimeMinutes": 20,
+    "category": "Almuerzo",
+    "region": "México",
+    "totalWeightGrams": 750.0,
+    "dietTags": [
+      "vegana",
+      "vegetariana",
+      "alta_proteina"
+    ],
+    "ingredients": [
+      {
+        "name": "lentejas cocidas",
+        "amount": 2.0,
+        "unit": "tazas",
+        "metricAmount": 360.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "tortillas de maíz",
+        "amount": 6.0,
+        "unit": "unidad",
+        "metricAmount": 180.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "aguacate maduro",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 150.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "comino molido",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "pimentón ahumado",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "aceite de oliva",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "limón",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 40.0,
+        "metricUnit": "ml",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Calentar el aceite de oliva en una sartén a fuego medio y saltear las lentejas cocidas junto con el comino y el pimentón.",
+      "Machacar ligeramente las lentejas con un tenedor para lograr una textura ideal para relleno de tacos.",
+      "Calentar las tortillas de maíz en una sartén seca hasta que estén suaves y flexibles.",
+      "Armar los tacos colocando una porción generosa de lentejas especiadas en cada tortilla.",
+      "Decorar con rebanadas de aguacate fresco y un toque de jugo de limón por encima antes de servir."
+    ],
+    "nutrition": {
+      "calories": 310,
+      "proteinG": 14.0,
+      "carbsG": 42.0,
+      "fatG": 11.0,
+      "fiberG": 10.0,
+      "sugarG": 3.0,
+      "sodiumMg": 180
+    }
+  },
+  {
+    "id": "latam_diet_03_bowl_vegano_de_tofu_crujiente_con_verduras",
+    "title": "Bowl vegano de tofu crujiente con verduras al wok",
+    "description": "Un plato colorido, lleno de texturas crujientes y vegetales salteados al estilo oriental con salsa de soya.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 20,
+    "cookTimeMinutes": 15,
+    "category": "Almuerzo",
+    "region": "Perú",
+    "totalWeightGrams": 900.0,
+    "dietTags": [
+      "vegana",
+      "vegetariana",
+      "alta_proteina"
+    ],
+    "ingredients": [
+      {
+        "name": "tofu firme",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 250.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "brócoli en ramilletes",
+        "amount": 2.0,
+        "unit": "tazas",
+        "metricAmount": 200.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "zanahoria en julianas",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 120.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "salsa de soya",
+        "amount": 2.0,
+        "unit": "cdas",
+        "metricAmount": 30.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "aceite de ajonjolí",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "jengibre rallado",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "semillas de ajonjolí",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": true
+      }
+    ],
+    "instructions": [
+      "Cortar el tofu en cubos medianos y secar muy bien con papel absorbente para retirar el exceso de humedad.",
+      "Calentar el aceite de ajonjolí en un wok a fuego alto y dorar los cubos de tofu hasta que adquieran una capa crujiente por todos lados.",
+      "Retirar el tofu y en el mismo wok saltear el brócoli, la zanahoria y el jengibre rallado hasta que estén al dente.",
+      "Regresar el tofu al wok, añadir la salsa de soya y mezclar enérgicamente durante dos minutos para integrar.",
+      "Servir caliente en bowls individuales espolvoreando las semillas de ajonjolí por encima."
+    ],
+    "nutrition": {
+      "calories": 290,
+      "proteinG": 18.0,
+      "carbsG": 15.0,
+      "fatG": 19.0,
+      "fiberG": 5.5,
+      "sugarG": 5.0,
+      "sodiumMg": 520
+    }
+  },
+  {
+    "id": "latam_diet_03_ceviche_vegano_de_champinones_mango_y_limo",
+    "title": "Ceviche vegano de champiñones, mango y limón",
+    "description": "Una alternativa refrescante y tropical al ceviche tradicional, marinada en jugos cítricos con un toque dulce.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 4,
+    "prepTimeMinutes": 25,
+    "cookTimeMinutes": 0,
+    "category": "Cena",
+    "region": "Ecuador",
+    "totalWeightGrams": 800.0,
+    "dietTags": [
+      "vegana",
+      "vegetariana",
+      "sin_azucar"
+    ],
+    "ingredients": [
+      {
+        "name": "champiñones frescos",
+        "amount": 3.0,
+        "unit": "tazas",
+        "metricAmount": 300.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "mango maduro en cubos",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 160.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "jugo de limón",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 200.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "cebolla morada en plumas",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 100.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "cilantro fresco picado",
+        "amount": 3.0,
+        "unit": "cdas",
+        "metricAmount": 15.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "aceite de oliva",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "sal marina",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Limpiar los champiñones con un paño húmedo y cortarlos en láminas delgadas.",
+      "Colocar los champiñones laminados en un bol hondo y bañarlos completamente con el jugo de limón fresco.",
+      "Dejar marinar en refrigeración durante al menos veinte minutos para que adquieran textura.",
+      "Incorporar la cebolla morada previamente lavada, los cubos de mango maduro y el cilantro fresco.",
+      "Aderezar con aceite de oliva y sal marina, mezclar suavemente y servir frío."
+    ],
+    "nutrition": {
+      "calories": 140,
+      "proteinG": 4.2,
+      "carbsG": 20.5,
+      "fatG": 6.0,
+      "fiberG": 4.0,
+      "sugarG": 12.0,
+      "sodiumMg": 310
+    }
+  },
+  {
+    "id": "latam_diet_03_estofado_vegano_de_frijoles_negros_con_pla",
+    "title": "Estofado vegano de frijoles negros con plátano maduro",
+    "description": "Un guiso caribeño lleno de sabor donde la dulzura del plátano contrasta perfectamente con la intensidad de los frijoles.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 4,
+    "prepTimeMinutes": 15,
+    "cookTimeMinutes": 35,
+    "category": "Almuerzo",
+    "region": "Venezuela",
+    "totalWeightGrams": 1300.0,
+    "dietTags": [
+      "vegana",
+      "vegetariana",
+      "alta_proteina"
+    ],
+    "ingredients": [
+      {
+        "name": "frijoles negros cocidos",
+        "amount": 3.0,
+        "unit": "tazas",
+        "metricAmount": 540.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "plátano maduro en cubos",
+        "amount": 2.0,
+        "unit": "unidad",
+        "metricAmount": 350.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "pimentón rojo picado",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 120.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "cebolla blanca picada",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 120.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "diente de ajo",
+        "amount": 3.0,
+        "unit": "diente",
+        "metricAmount": 15.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "aceite vegetal",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "comino molido",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Calentar el aceite vegetal en una olla grande y sofreír la cebolla, el pimentón y el ajo triturado hasta que estén bien pochados.",
+      "Agregar los cubos de plátano maduro al sofrito y cocinar durante cinco minutos removiendo con cuidado para que no se deshagan.",
+      "Incorporar los frijoles negros junto con una taza de agua o caldo vegetal y el comino molido.",
+      "Tapar la olla y dejar hervir a fuego lento durante veinticinco minutos hasta que el plátano esté tierno y la salsa haya espesado.",
+      "Rectificar la sazón con sal si es necesario y servir caliente acompañado de aguacate."
+    ],
+    "nutrition": {
+      "calories": 280,
+      "proteinG": 12.0,
+      "carbsG": 52.0,
+      "fatG": 4.5,
+      "fiberG": 13.0,
+      "sugarG": 14.0,
+      "sodiumMg": 210
+    }
+  },
+  {
+    "id": "latam_diet_03_risotto_vegetariano_cremoso_de_champinones",
+    "title": "Risotto vegetariano cremoso de champiñones y parmesano",
+    "description": "Un clásico italiano adaptado con la técnica perfecta para lograr un arroz meloso, lleno de umami y aroma a setas.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 3,
+    "prepTimeMinutes": 10,
+    "cookTimeMinutes": 30,
+    "category": "Cena",
+    "region": "Argentina",
+    "totalWeightGrams": 950.0,
+    "dietTags": [
+      "vegetariana"
+    ],
+    "ingredients": [
+      {
+        "name": "arroz arborio",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 200.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "champiñones laminados",
+        "amount": 2.0,
+        "unit": "tazas",
+        "metricAmount": 200.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "caldo de verduras",
+        "amount": 3.0,
+        "unit": "tazas",
+        "metricAmount": 720.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "queso parmesano rallado",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 50.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "mantequilla",
+        "amount": 2.0,
+        "unit": "cdas",
+        "metricAmount": 30.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "cebolla finamente picada",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 60.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "vino blanco",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 100.0,
+        "metricUnit": "ml",
+        "optional": true
+      }
+    ],
+    "instructions": [
+      "Derretir la mitad de la mantequilla en una sartén amplia y sofreír la cebolla junto con los champiñones laminados hasta dorar.",
+      "Agregar el arroz arborio y nacarar durante dos minutos removiendo constantemente.",
+      "Verter el vino blanco y dejar que se evapore el alcohol por completo.",
+      "Añadir el caldo de verduras caliente cucharón a cucharón, esperando a que el arroz lo absorba antes de agregar más, removiendo sin parar.",
+      "Cuando el arroz esté cremoso y al dente, apagar el fuego y agregar el resto de la mantequilla y el queso parmesano para mantecar antes de servir."
+    ],
+    "nutrition": {
+      "calories": 410,
+      "proteinG": 12.5,
+      "carbsG": 58.0,
+      "fatG": 13.5,
+      "fiberG": 3.0,
+      "sugarG": 3.5,
+      "sodiumMg": 590
+    }
+  },
+  {
+    "id": "latam_diet_03_lasana_vegetariana_de_berenjena_tomate_y_r",
+    "title": "Lasaña vegetariana de berenjena, tomate y ricotta",
+    "description": "Una versión ligera y reconfortante que sustituye la pasta tradicional por finas capas de berenjena asada.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 4,
+    "prepTimeMinutes": 30,
+    "cookTimeMinutes": 40,
+    "category": "Almuerzo",
+    "region": "Uruguay",
+    "totalWeightGrams": 1100.0,
+    "dietTags": [
+      "vegetariana",
+      "alta_proteina"
+    ],
+    "ingredients": [
+      {
+        "name": "berenjenas en láminas",
+        "amount": 3.0,
+        "unit": "unidad",
+        "metricAmount": 450.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "salsa de tomate natural",
+        "amount": 2.0,
+        "unit": "tazas",
+        "metricAmount": 400.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "queso ricotta",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 200.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "queso mozzarella rallado",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 120.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "aceite de oliva",
+        "amount": 2.0,
+        "unit": "cdas",
+        "metricAmount": 30.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "hojas de albahaca fresca",
+        "amount": 10.0,
+        "unit": "unidad",
+        "metricAmount": 10.0,
+        "metricUnit": "g",
+        "optional": true
+      },
+      {
+        "name": "diente de ajo picado",
+        "amount": 2.0,
+        "unit": "diente",
+        "metricAmount": 10.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Cortar las berenjenas en láminas longitudinales, pincelar con aceite de oliva y hornear a 200 grados Celsius por quince minutos hasta que estén flexibles.",
+      "En un recipiente, mezclar el queso ricotta con el ajo picado y la albahaca fresca finamente troceada.",
+      "En un molde para horno, alternar capas de láminas de berenjena asada, salsa de tomate y la mezcla de ricotta.",
+      "Cubrir la última capa con el queso mozzarella rallado para lograr un gratinado dorado y perfecto.",
+      "Llevar al horno a 190 grados Celsius durante treinta minutos hasta que burbujee y el queso esté completamente fundido."
+    ],
+    "nutrition": {
+      "calories": 285,
+      "proteinG": 15.0,
+      "carbsG": 18.0,
+      "fatG": 18.5,
+      "fiberG": 6.5,
+      "sugarG": 9.0,
+      "sodiumMg": 420
+    }
+  },
+  {
+    "id": "latam_diet_03_hamburguesas_veganas_caseras_de_lentejas_y",
+    "title": "Hamburguesas veganas caseras de lentejas y avena",
+    "description": "Hamburguesas 100% vegetales con una textura firme y crujiente, repletas de fibra y nutrientes esenciales.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 4,
+    "prepTimeMinutes": 20,
+    "cookTimeMinutes": 15,
+    "category": "Almuerzo",
+    "region": "Chile",
+    "totalWeightGrams": 600.0,
+    "dietTags": [
+      "vegana",
+      "vegetariana",
+      "alta_proteina"
+    ],
+    "ingredients": [
+      {
+        "name": "lentejas cocidas",
+        "amount": 2.0,
+        "unit": "tazas",
+        "metricAmount": 360.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "avena en hojuelas",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 90.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "cebolla finamente picada",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 60.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "zanahoria rallada",
+        "amount": 0.5,
+        "unit": "taza",
+        "metricAmount": 60.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "aceite de oliva",
+        "amount": 2.0,
+        "unit": "cdas",
+        "metricAmount": 30.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "comino en polvo",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "sal",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Triturar ligeramente las lentejas cocidas en un bol con la ayuda de un tenedor, sin que queden completamente puré.",
+      "Agregar la avena en hojuelas, la cebolla picada, la zanahoria rallada, el comino y la sal, mezclando bien.",
+      "Formar bolas compactas con la masa y aplanarlas con las manos para darles forma de medallones de hamburguesa.",
+      "Calentar el aceite de oliva en una sartén antiadherente a fuego medio y cocinar las hamburguesas durante siete minutos por lado.",
+      "Retirar cuando estén bien doradas y servir al plato o dentro de pan integral con vegetales."
+    ],
+    "nutrition": {
+      "calories": 240,
+      "proteinG": 10.5,
+      "carbsG": 32.0,
+      "fatG": 8.0,
+      "fiberG": 8.0,
+      "sugarG": 3.0,
+      "sodiumMg": 340
+    }
+  },
+  {
+    "id": "latam_diet_03_shakshuka_vegetariana_de_tomate_especiado_",
+    "title": "Shakshuka vegetariana de tomate especiado y huevos",
+    "description": "Un plato tradicional de Medio Oriente adaptado a la cocina latinoamericana, con huevos pochados en una salsa rica de tomate.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 3,
+    "prepTimeMinutes": 10,
+    "cookTimeMinutes": 20,
+    "category": "Desayuno",
+    "region": "Costa Rica",
+    "totalWeightGrams": 850.0,
+    "dietTags": [
+      "vegetariana",
+      "alta_proteina"
+    ],
+    "ingredients": [
+      {
+        "name": "huevos",
+        "amount": 3.0,
+        "unit": "unidad",
+        "metricAmount": 150.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "tomates maduros picados",
+        "amount": 3.0,
+        "unit": "tazas",
+        "metricAmount": 450.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "pimentón rojo en tiras",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 120.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "cebolla blanca",
+        "amount": 1.0,
+        "unit": "unidad",
+        "metricAmount": 100.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "diente de ajo",
+        "amount": 2.0,
+        "unit": "diente",
+        "metricAmount": 10.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "aceite de oliva",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "pimentón dulce",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Calentar el aceite de oliva en una sartén profunda y sofreír la cebolla, el ajo y las tiras de pimentón hasta que estén tiernos.",
+      "Incorporar los tomates picados y el pimentón dulce, cocinando a fuego medio por diez minutos hasta formar una salsa espesa.",
+      "Hacer pequeños huecos en la salsa con una cuchara y cascar un huevo en cada uno de ellos con cuidado.",
+      "Tapar la sartén y cocinar a fuego bajo durante cinco a siete minutos hasta que las claras estén firmes pero las yemas sigan cremosas.",
+      "Servir caliente directamente en la sartén acompañado de pan tostado."
+    ],
+    "nutrition": {
+      "calories": 210,
+      "proteinG": 11.0,
+      "carbsG": 16.0,
+      "fatG": 11.5,
+      "fiberG": 4.0,
+      "sugarG": 9.5,
+      "sodiumMg": 220
+    }
+  },
+  {
+    "id": "latam_diet_03_ensalada_tibia_vegana_de_quinua_garbanzos_",
+    "title": "Ensalada tibia vegana de quinua, garbanzos crujientes y tahini",
+    "description": "Una combinación nutritiva de superalimentos, crujientes garbanzos al horno y un aderezo cremoso de sésamo.",
+    "imageUrl": "",
+    "sourceUrl": "",
+    "sourcePlatform": "api",
+    "servings": 2,
+    "prepTimeMinutes": 15,
+    "cookTimeMinutes": 20,
+    "category": "Saludable",
+    "region": "Guatemala",
+    "totalWeightGrams": 650.0,
+    "dietTags": [
+      "vegana",
+      "vegetariana",
+      "alta_proteina"
+    ],
+    "ingredients": [
+      {
+        "name": "quinua cocida",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 185.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "garbanzos cocidos",
+        "amount": 1.0,
+        "unit": "taza",
+        "metricAmount": 180.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "espinaca baby",
+        "amount": 2.0,
+        "unit": "tazas",
+        "metricAmount": 60.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "pasta de tahini",
+        "amount": 2.0,
+        "unit": "cdas",
+        "metricAmount": 30.0,
+        "metricUnit": "g",
+        "optional": false
+      },
+      {
+        "name": "jugo de limón",
+        "amount": 2.0,
+        "unit": "cdas",
+        "metricAmount": 30.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "aceite de oliva",
+        "amount": 1.0,
+        "unit": "cda",
+        "metricAmount": 15.0,
+        "metricUnit": "ml",
+        "optional": false
+      },
+      {
+        "name": "comino molido",
+        "amount": 1.0,
+        "unit": "cdta",
+        "metricAmount": 5.0,
+        "metricUnit": "g",
+        "optional": false
+      }
+    ],
+    "instructions": [
+      "Precalentar el horno a 200 grados Celsius. Mezclar los garbanzos con la mitad del aceite de oliva y el comino, y hornear por quince minutos hasta que estén crujientes.",
+      "En un bol grande, mezclar la quinua cocida y templada junto con la espinaca baby fresca para que tome temperatura.",
+      "Preparar el aderezo batiendo el tahini, el jugo de limón y un chorrito de agua hasta obtener una salsa fluida y cremosa.",
+      "Incorporar los garbanzos crujientes recién salidos del horno sobre la base de quinua y espinaca.",
+      "Bañar la ensalada con el aderezo de tahini antes de servir inmediatamente."
+    ],
+    "nutrition": {
+      "calories": 380,
+      "proteinG": 14.0,
+      "carbsG": 45.0,
+      "fatG": 16.0,
+      "fiberG": 9.0,
+      "sugarG": 3.5,
+      "sodiumMg": 250
     }
   }
 ]

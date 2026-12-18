@@ -58,16 +58,26 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
   Future<List<Recipe>> searchRecipes({
     String? query,
     String? category,
+    Set<String>? dietTags,
     List<String>? pantryIngredients,
     int page = 1,
   }) async {
-    // 1. Search bundled 200-recipe Colombia + Latam catalog first (fast, offline, accent-insensitive).
+    final activeDiets = dietTags ?? const <String>{};
+
+    // 1. Search bundled Colombia + Latam + native diet catalog first.
     final localLatam = await _latamCatalog.search(
       query: query,
       category: category,
+      dietTags: activeDiets,
       pantryIngredients: pantryIngredients,
-      limit: 20,
+      limit: 24,
     );
+
+    // When strict diet filters are active and we don't have Spoonacular configured,
+    // return verified native diet recipes instead of untagged TheMealDB meals.
+    if (activeDiets.isNotEmpty && !_canUseSpoonacular) {
+      return localLatam;
+    }
 
     // 2. Enrich with Spoonacular or TheMealDB (gracefully falling back to local Latam if offline).
     List<Recipe> remote = const [];
@@ -77,12 +87,16 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
           remote = await _searchSpoonacular(
             query: query,
             category: category,
+            dietTags: activeDiets,
             pantryIngredients: pantryIngredients,
             page: page,
           );
         } on DioException catch (e) {
           if (_shouldFallbackFromSpoonacular(e)) {
             _spoonacularQuotaExhausted = true;
+            if (activeDiets.isNotEmpty) {
+              return localLatam;
+            }
             remote = await _searchTheMealDb(
               query: query,
               category: category,
@@ -255,6 +269,7 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
   Future<List<Recipe>> _searchSpoonacular({
     String? query,
     String? category,
+    Set<String> dietTags = const {},
     List<String>? pantryIngredients,
     required int page,
   }) async {
@@ -277,11 +292,18 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
     if (mappedType != null) {
       params['type'] = mappedType;
     }
-    if (category == 'Rápidas') {
-      params['maxReadyTime'] = 25;
-    }
-    if (category == 'Saludable') {
+    if (dietTags.contains('vegana')) {
+      params['diet'] = 'vegan';
+    } else if (dietTags.contains('vegetariana')) {
       params['diet'] = 'vegetarian';
+    } else if (dietTags.contains('keto')) {
+      params['diet'] = 'ketogenic';
+    }
+    if (dietTags.contains('alta_proteina')) {
+      params['minProtein'] = 25;
+    }
+    if (dietTags.contains('sin_azucar')) {
+      params['maxSugar'] = 5;
     }
 
     if (pantryIngredients != null && pantryIngredients.isNotEmpty) {
@@ -488,20 +510,20 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
 
   static String? _mapCategoryToSpoonacularType(String? category) {
     return switch (category) {
-      'Desayunos' => 'breakfast',
-      'Postres' => 'dessert',
-      'Almuerzos' || 'Cenas' => 'main course',
+      'Desayuno' || 'Desayunos' => 'breakfast',
+      'Dulce' || 'Postres' => 'dessert',
+      'Almuerzo' || 'Almuerzos' || 'Cena' || 'Cenas' => 'main course',
       _ => null,
     };
   }
 
   static String? _mapCategoryToTheMealDb(String? category) {
     return switch (category) {
-      'Desayunos' => 'Breakfast',
-      'Postres' => 'Dessert',
+      'Desayuno' || 'Desayunos' => 'Breakfast',
+      'Dulce' || 'Postres' => 'Dessert',
       'Saludable' => 'Vegetarian',
-      'Cenas' => 'Pasta',
-      'Almuerzos' => 'Chicken',
+      'Cena' || 'Cenas' => 'Pasta',
+      'Almuerzo' || 'Almuerzos' => 'Chicken',
       _ => null,
     };
   }

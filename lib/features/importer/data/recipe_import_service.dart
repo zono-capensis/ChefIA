@@ -19,7 +19,34 @@ class RecipeImportException implements Exception {
   String toString() => 'RecipeImportException($statusCode): $message';
 }
 
-/// Client for ChefIA's FastAPI RecipeMe backend (`POST /extract`, `GET /health`).
+/// Result returned by `POST /adapt` indicating whether a recipe can be culinarily adapted.
+class RecipeAdaptationResult {
+  const RecipeAdaptationResult({
+    required this.feasible,
+    required this.message,
+    this.adaptationNote,
+    this.adaptedRecipe,
+  });
+
+  final bool feasible;
+  final String message;
+  final String? adaptationNote;
+  final Recipe? adaptedRecipe;
+
+  factory RecipeAdaptationResult.fromJson(Map<String, dynamic> json) {
+    final rawAdapted = json['adaptedRecipe'];
+    return RecipeAdaptationResult(
+      feasible: json['feasible'] as bool? ?? false,
+      message: (json['message'] as String? ?? '').trim(),
+      adaptationNote: (json['adaptationNote'] as String?)?.trim(),
+      adaptedRecipe: rawAdapted is Map<String, dynamic>
+          ? Recipe.fromJson(rawAdapted)
+          : null,
+    );
+  }
+}
+
+/// Client for ChefIA's FastAPI RecipeMe backend (`POST /extract`, `/translate`, `/generate`, `/adapt`).
 class RecipeImportService {
   RecipeImportService({Dio? dio})
     : _dio =
@@ -157,6 +184,43 @@ class RecipeImportService {
     } catch (_) {
       throw const RecipeImportException(
         'Ocurrió un error inesperado al generar la receta. Inténtalo nuevamente.',
+      );
+    }
+  }
+
+  /// Evaluates culinary feasibility and adapts [recipe] to [targetDiet] via `POST {baseUrl}/adapt`.
+  Future<RecipeAdaptationResult> adaptRecipe({
+    required String baseUrl,
+    required Recipe recipe,
+    required DietTag targetDiet,
+  }) async {
+    final normalizedBaseUrl = ApiConfig.normalizeBaseUrl(baseUrl);
+    final endpoint = '$normalizedBaseUrl/adapt';
+
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        endpoint,
+        data: {
+          'recipe': recipe.toJson(),
+          'targetDiet': targetDiet.key,
+        },
+      );
+
+      final data = response.data;
+      if (data == null || data.isEmpty) {
+        throw const RecipeImportException(
+          'El servidor respondió sin datos de adaptación. Inténtalo nuevamente.',
+        );
+      }
+
+      return RecipeAdaptationResult.fromJson(data);
+    } on RecipeImportException {
+      rethrow;
+    } on DioException catch (error) {
+      throw _mapDioError(error, normalizedBaseUrl);
+    } catch (_) {
+      throw const RecipeImportException(
+        'Ocurrió un error inesperado al adaptar la receta. Inténtalo nuevamente.',
       );
     }
   }

@@ -14,7 +14,9 @@ const List<Recipe> mockRecipes = [
     servings: 4,
     prepTimeMinutes: 20,
     cookTimeMinutes: 25,
-    category: 'Almuerzos',
+    category: 'Almuerzo',
+    region: 'México',
+    dietTags: ['alta_proteina'],
     ingredients: [
       Ingredient(
         name: 'Lomo o pierna de cerdo en láminas finas',
@@ -111,7 +113,8 @@ const List<Recipe> mockRecipes = [
     servings: 2,
     prepTimeMinutes: 10,
     cookTimeMinutes: 0,
-    category: 'Desayunos',
+    category: 'Desayuno',
+    dietTags: ['vegetariana'],
     ingredients: [
       Ingredient(
         name: 'Avena en hojuelas tradicionales',
@@ -200,7 +203,8 @@ const List<Recipe> mockRecipes = [
     servings: 3,
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
-    category: 'Cenas',
+    category: 'Cena',
+    dietTags: ['vegetariana'],
     ingredients: [
       Ingredient(
         name: 'Pasta larga (tagliatelle o fettuccine)',
@@ -297,7 +301,8 @@ const List<Recipe> mockRecipes = [
     servings: 2,
     prepTimeMinutes: 10,
     cookTimeMinutes: 14,
-    category: 'Saludable',
+    category: 'Cena',
+    dietTags: ['alta_proteina'],
     ingredients: [
       Ingredient(
         name: 'Lomos de salmón fresco con piel',
@@ -387,7 +392,8 @@ const List<Recipe> mockRecipes = [
     servings: 8,
     prepTimeMinutes: 15,
     cookTimeMinutes: 35,
-    category: 'Postres',
+    category: 'Dulce',
+    dietTags: ['vegetariana'],
     ingredients: [
       Ingredient(
         name: 'Queso crema a temperatura ambiente',
@@ -463,7 +469,9 @@ const List<Recipe> mockRecipes = [
     servings: 4,
     prepTimeMinutes: 15,
     cookTimeMinutes: 15,
-    category: 'Almuerzos',
+    category: 'Almuerzo',
+    region: 'Perú',
+    dietTags: ['alta_proteina'],
     ingredients: [
       Ingredient(
         name: 'Arroz blanco cocido y frío',
@@ -559,7 +567,8 @@ const List<Recipe> mockRecipes = [
     servings: 2,
     prepTimeMinutes: 5,
     cookTimeMinutes: 10,
-    category: 'Desayunos',
+    category: 'Desayuno',
+    dietTags: ['sin_azucar', 'vegetariana'],
     ingredients: [
       Ingredient(
         name: 'Avena en hojuelas',
@@ -641,7 +650,8 @@ const List<Recipe> mockRecipes = [
     servings: 2,
     prepTimeMinutes: 12,
     cookTimeMinutes: 18,
-    category: 'Saludable',
+    category: 'Almuerzo',
+    dietTags: ['vegetariana', 'vegana', 'sin_azucar'],
     ingredients: [
       Ingredient(
         name: 'Quinoa cocida',
@@ -728,13 +738,11 @@ const List<Recipe> mockRecipes = [
   ),
 ];
 
-/// Available categories shown in Explore filter chips.
+/// Available meal-type categories shown in Explore filter chips.
 const List<String> exploreCategories = [
   'Todas',
-  'Desayunos',
-  'Almuerzos',
-  'Cenas',
-  'Saludable',
-  'Postres',
-  'Rápidas',
+  'Desayuno',
+  'Almuerzo',
+  'Cena',
+  'Dulce',
 ];

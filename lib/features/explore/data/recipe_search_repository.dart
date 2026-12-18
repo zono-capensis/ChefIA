@@ -19,6 +19,7 @@ abstract interface class RecipeSearchRepository {
   Future<List<Recipe>> searchRecipes({
     String? query,
     String? category,
+    Set<String>? dietTags,
     List<String>? pantryIngredients,
     int page = 1,
   });

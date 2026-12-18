@@ -81,3 +81,7 @@ curl -X POST http://localhost:8000/generate \
   -H "Content-Type: application/json" \
   -d '{"query": "ajiaco", "pantryIngredients": ["pollo", "papa"]}'
 ```
+
+### `POST /adapt`
+
+Evalúa si una receta puede adaptarse culinariamente a una dieta (`keto`, `sin_azucar`, `vegetariana`, `vegana`, `alta_proteina`), devolviendo `feasible: true` con la receta adaptada, nutrición recalculada y `adaptationNote`, o `feasible: false` con un mensaje claro. Incluye caché persistente en `backend/cache/adapted_recipes.json`.

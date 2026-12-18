@@ -26,6 +26,7 @@ class _FakeRecipeSearchRepository implements RecipeSearchRepository {
   Future<List<Recipe>> searchRecipes({
     String? query,
     String? category,
+    Set<String>? dietTags,
     List<String>? pantryIngredients,
     int page = 1,
   }) async {
@@ -295,9 +296,14 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.tap(
-        find.text('Panqueques Esponjosos de Banano y Avena').first,
+      final pancakes = find.text('Panqueques Esponjosos de Banano y Avena');
+      await tester.scrollUntilVisible(
+        pancakes,
+        150,
+        scrollable: find.byType(Scrollable).first,
       );
+      await tester.pump();
+      await tester.tap(pancakes.first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 400));

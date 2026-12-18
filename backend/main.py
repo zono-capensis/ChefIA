@@ -12,6 +12,7 @@ from ai_parser import (
     AIServiceBusyError,
     MissingApiKeyError,
     NotARecipeError,
+    adapt_recipe_with_gemini,
     generate_recipe_with_gemini,
     parse_recipe_with_gemini,
     translate_recipe_with_gemini,
@@ -22,13 +23,21 @@ from extractor import (
     detect_platform,
     extract_video_content,
 )
-from recipe_cache import GeneratedRecipeCache
-from schemas import ExtractRequest, GenerateRequest, HealthResponse, RecipeSchema
+from recipe_cache import AdaptedRecipeCache, GeneratedRecipeCache
+from schemas import (
+    AdaptRequest,
+    AdaptResponse,
+    ExtractRequest,
+    GenerateRequest,
+    HealthResponse,
+    RecipeSchema,
+)
 
 # Load backend/.env if present without overriding real environment variables.
 load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
 
 generated_recipe_cache = GeneratedRecipeCache()
+adapted_recipe_cache = AdaptedRecipeCache()
 
 app = FastAPI(
     title="ChefIA Extractor API",
@@ -183,3 +192,50 @@ async def generate_recipe(payload: GenerateRequest) -> RecipeSchema:
 
     generated_recipe_cache.put(payload.query, generated)
     return generated
+
+
+@app.post(
+    "/adapt",
+    response_model=AdaptResponse,
+    tags=["Recetas"],
+    summary="Evaluar y adaptar una receta a una dieta específica con Gemini",
+)
+async def adapt_recipe(payload: AdaptRequest) -> AdaptResponse:
+    """Evalúa si la receta es adaptable a la dieta solicitada, usando caché persistente."""
+    cached = adapted_recipe_cache.get(
+        recipe_id=payload.recipe.id,
+        recipe_title=payload.recipe.title,
+        target_diet=payload.targetDiet,
+    )
+    if cached is not None:
+        return cached
+
+    try:
+        result = await asyncio.to_thread(
+            adapt_recipe_with_gemini,
+            payload.recipe,
+            payload.targetDiet,
+        )
+    except MissingApiKeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(exc),
+        ) from exc
+    except AIServiceBusyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except AIParserError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc
+
+    adapted_recipe_cache.put(
+        recipe_id=payload.recipe.id,
+        recipe_title=payload.recipe.title,
+        target_diet=payload.targetDiet,
+        response=result,
+    )
+    return result

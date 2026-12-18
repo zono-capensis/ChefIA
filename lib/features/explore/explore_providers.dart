@@ -34,18 +34,22 @@ class ExploreFilterState {
   const ExploreFilterState({
     this.query = '',
     this.selectedCategory = 'Todas',
+    this.selectedDiets = const {},
   });
 
   final String query;
   final String selectedCategory;
+  final Set<String> selectedDiets;
 
   ExploreFilterState copyWith({
     String? query,
     String? selectedCategory,
+    Set<String>? selectedDiets,
   }) {
     return ExploreFilterState(
       query: query ?? this.query,
       selectedCategory: selectedCategory ?? this.selectedCategory,
+      selectedDiets: selectedDiets ?? this.selectedDiets,
     );
   }
 }
@@ -60,6 +64,23 @@ class ExploreFilterNotifier extends Notifier<ExploreFilterState> {
 
   void setCategory(String category) {
     state = state.copyWith(selectedCategory: category);
+  }
+
+  void toggleDiet(String dietKey) {
+    final next = Set<String>.from(state.selectedDiets);
+    if (!next.add(dietKey)) {
+      next.remove(dietKey);
+    }
+    state = state.copyWith(selectedDiets: Set<String>.unmodifiable(next));
+  }
+
+  /// Clears text & meal-type filters and selects a single diet (used from Adapt fallback).
+  void filterBySingleDiet(String dietKey) {
+    state = ExploreFilterState(
+      query: '',
+      selectedCategory: 'Todas',
+      selectedDiets: {dietKey},
+    );
   }
 
   void reset() {
@@ -192,12 +213,14 @@ class ExploreRemoteNotifier extends Notifier<ExploreRemoteState> {
       final List<Recipe> fetched;
       if (trimmedQuery.isEmpty &&
           selectedCategory == 'Todas' &&
+          filter.selectedDiets.isEmpty &&
           pantryItems.isEmpty) {
         fetched = await repository.getRandomRecipes(limit: 14);
       } else {
         fetched = await repository.searchRecipes(
           query: trimmedQuery.isEmpty ? null : trimmedQuery,
           category: selectedCategory == 'Todas' ? null : selectedCategory,
+          dietTags: filter.selectedDiets.isEmpty ? null : filter.selectedDiets,
           pantryIngredients: pantryItems.isEmpty ? null : pantryItems,
         );
       }
@@ -333,11 +356,15 @@ final exploreSectionsProvider = Provider<ExploreRecipeSections>((ref) {
   final normalizedQuery = TextNormalizer.normalize(filter.query);
 
   bool matchesCategory(Recipe recipe) {
-    return switch (filter.selectedCategory) {
-      'Todas' => true,
-      'Rápidas' => recipe.totalTimeMinutes <= 25,
-      _ => recipe.category == filter.selectedCategory,
-    };
+    return LatamRecipeCatalog.matchesMealCategory(
+      recipe,
+      filter.selectedCategory,
+    );
+  }
+
+  bool matchesDiets(Recipe recipe) {
+    if (filter.selectedDiets.isEmpty) return true;
+    return filter.selectedDiets.every((tag) => recipe.dietTags.contains(tag));
   }
 
   bool matchesLocalQuery(Recipe recipe) {
@@ -373,22 +400,23 @@ final exploreSectionsProvider = Provider<ExploreRecipeSections>((ref) {
   final seenIds = <String>{};
 
   for (final recipe in localRecipes) {
-    if (matchesCategory(recipe) && matchesLocalQuery(recipe)) {
+    if (matchesCategory(recipe) &&
+        matchesDiets(recipe) &&
+        matchesLocalQuery(recipe)) {
       if (seenIds.add(recipe.id)) {
         combined.add(recipe);
       }
     }
   }
 
-  // Remote results were already fetched for the active query/category; keep category
-  // alignment for 'Rápidas' and deduplicate against local/saved recipes.
+  // Remote/Latam catalog results were fetched for the active filters; enforce diet & category
+  // alignment and deduplicate against local/saved recipes.
   for (final recipe in remoteState.recipes) {
     final passesRemoteCategory =
-        filter.selectedCategory == 'Todas' ||
-        (filter.selectedCategory == 'Rápidas'
-            ? recipe.totalTimeMinutes <= 25
-            : true);
-    if (passesRemoteCategory && seenIds.add(recipe.id)) {
+        filter.selectedCategory == 'Todas' || matchesCategory(recipe);
+    if (passesRemoteCategory &&
+        matchesDiets(recipe) &&
+        seenIds.add(recipe.id)) {
       combined.add(recipe);
     }
   }

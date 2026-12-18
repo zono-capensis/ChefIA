@@ -13,6 +13,9 @@ from pydantic import BaseModel
 
 from extractor import ExtractedVideoMetadata
 from schemas import (
+    AdaptResponse,
+    DietTagLiteral,
+    GeminiRecipeAdaptation,
     GeminiRecipeExtraction,
     GeminiRecipeTranslation,
     IngredientSchema,
@@ -376,6 +379,118 @@ def generate_recipe_with_gemini(
             step.strip() for step in extraction.instructions if step.strip()
         ],
         nutrition=extraction.nutrition,
+    )
+
+
+_DIET_LABELS: dict[str, str] = {
+    "keto": "Keto (cetogénica, muy baja en carbohidratos)",
+    "sin_azucar": "Sin azúcar añadido",
+    "vegetariana": "Vegetariana (sin carne, pollo ni pescado)",
+    "vegana": "Vegana (100% origen vegetal, sin carnes, lácteos, huevos ni miel)",
+    "alta_proteina": "Alta en proteína (mínimo ~25 g de proteína por porción)",
+}
+
+_ADAPT_SYSTEM_INSTRUCTION = """
+Eres ChefIA, un chef nutricionista honesto y realista especializado en adaptar recetas a dietas específicas.
+
+Reglas estrictas de adaptación:
+1. Evalúa PRIMERO si la adaptación tiene verdadero sentido culinario:
+   - SÍ es viable (`feasible=true`): cuando se puede lograr un resultado delicioso y fiel sin destruir
+     la esencia del plato (por ejemplo: reemplazar azúcar por eritritol/stevia/fruta en un postre o salsa
+     simple, sustituir carne por tofu/legumbres/champiñones en un guiso o salteado, o reforzar la proteína
+     añadiendo pechuga, claras, yogur griego o legumbres).
+   - NO es viable (`feasible=false`): cuando la identidad química/estructural del plato depende
+     completamente del ingrediente prohibido y adaptarlo daría un resultado irreal o malo (por ejemplo:
+     convertir un pandebono tradicional o arroz con leche clásico a keto estricto, o un asado de tira a vegano).
+     En ese caso, devuelve `feasible=false`, `adaptedRecipe=null` y un `message` claro en español
+     recomendando buscar una receta nativa de esa dieta en ChefIA.
+2. Si `feasible=true`:
+   - Devuelve `adaptedRecipe` completa en español natural, con ingredientes en medidas caseras
+     ("amount", "unit") Y métricas ("metricAmount", "metricUnit": "g" o "ml"), pasos actualizados,
+     `totalWeightGrams` estimado, `nutrition` recalculada coherentemente con los nuevos ingredientes,
+     y `dietTags` incluyendo la dieta objetivo.
+   - Escribe `adaptationNote` breve (1-2 frases en español) explicando exactamente qué se sustituyó o ajustó.
+""".strip()
+
+
+def adapt_recipe_with_gemini(
+    recipe: RecipeSchema,
+    target_diet: DietTagLiteral,
+) -> AdaptResponse:
+    """Evaluates culinary feasibility and adapts a Recipe to [target_diet] using `gemini-3.5-flash-lite`."""
+    api_key, _ = _get_api_key_and_model()
+    model_name = (
+        os.getenv("GEMINI_GENERATE_MODEL", DEFAULT_GENERATE_MODEL).strip()
+        or DEFAULT_GENERATE_MODEL
+    )
+    client = genai.Client(api_key=api_key)
+
+    diet_description = _DIET_LABELS.get(target_diet, target_diet)
+    recipe_summary = recipe.model_dump(mode="json")
+
+    prompt = (
+        f"Dieta objetivo: {target_diet} ({diet_description}).\n"
+        "Evalúa si esta receta puede adaptarse de forma realista y sabrosa a esa dieta. "
+        "Si es viable, devuelve la receta adaptada completa con nutrición recalculada y una nota corta "
+        "de cambios. Si no es viable sin arruinar el plato, responde feasible=false recomendando buscar "
+        "una receta nativa de esa dieta.\n\n"
+        f"Receta original:\n{json.dumps(recipe_summary, ensure_ascii=False, indent=2)}"
+    )
+
+    response = _generate_with_retries(
+        client=client,
+        model_name=model_name,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=_ADAPT_SYSTEM_INSTRUCTION,
+            response_mime_type="application/json",
+            response_schema=GeminiRecipeAdaptation,
+            temperature=0.25,
+        ),
+    )
+
+    parsed = _parse_structured_response(response, GeminiRecipeAdaptation)
+
+    if not parsed.feasible or parsed.adaptedRecipe is None:
+        return AdaptResponse(
+            feasible=False,
+            message=parsed.message.strip()
+            or f"Esta receta no se puede adaptar a {diet_description} sin perder su esencia. "
+            "Te recomendamos explorar recetas nativas de esa dieta.",
+            adaptationNote=None,
+            adaptedRecipe=None,
+        )
+
+    body = parsed.adaptedRecipe
+    merged_tags = list(dict.fromkeys([*body.dietTags, target_diet]))
+    adapted_id = f"{recipe.id}_adapt_{target_diet}"
+
+    adapted_schema = RecipeSchema(
+        id=adapted_id,
+        title=body.title.strip() or f"{recipe.title} ({target_diet})",
+        description=body.description.strip() or recipe.description,
+        imageUrl=recipe.imageUrl,
+        sourceUrl=recipe.sourceUrl,
+        sourcePlatform=recipe.sourcePlatform,
+        servings=body.servings,
+        prepTimeMinutes=body.prepTimeMinutes,
+        cookTimeMinutes=body.cookTimeMinutes,
+        category=body.category,
+        region=recipe.region,
+        totalWeightGrams=body.totalWeightGrams,
+        dietTags=merged_tags,
+        ingredients=body.ingredients,
+        instructions=[step.strip() for step in body.instructions if step.strip()]
+        or recipe.instructions,
+        nutrition=body.nutrition,
+    )
+
+    return AdaptResponse(
+        feasible=True,
+        message=parsed.message.strip() or "Receta adaptada correctamente.",
+        adaptationNote=(parsed.adaptationNote or "").strip()
+        or f"Receta ajustada para dieta {diet_description}.",
+        adaptedRecipe=adapted_schema,
     )
 
 

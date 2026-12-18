@@ -53,6 +53,7 @@ class _FixedSearchRepo implements RecipeSearchRepository {
   Future<List<Recipe>> searchRecipes({
     String? query,
     String? category,
+    Set<String>? dietTags,
     List<String>? pantryIngredients,
     int page = 1,
   }) async => recipes;
@@ -257,9 +258,14 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.tap(
-        find.text('Panqueques Esponjosos de Banano y Avena').first,
+      final pancakes = find.text('Panqueques Esponjosos de Banano y Avena');
+      await tester.scrollUntilVisible(
+        pancakes,
+        150,
+        scrollable: find.byType(Scrollable).first,
       );
+      await tester.pump();
+      await tester.tap(pancakes.first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 400));
@@ -267,6 +273,8 @@ void main() {
       expect(find.byType(RecipeDetailScreen), findsOneWidget);
 
       // 1. Open Cooking Mode, toggle screen-on, complete Step 1, and exit.
+      await tester.ensureVisible(find.text('Modo Cocina'));
+      await tester.pump();
       await tester.tap(find.text('Modo Cocina'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

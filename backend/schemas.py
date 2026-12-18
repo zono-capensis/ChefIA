@@ -16,11 +16,23 @@ class SourcePlatform(str, Enum):
 
 
 RecipeCategory = Literal[
+    "Desayuno",
     "Desayunos",
+    "Almuerzo",
     "Almuerzos",
+    "Cena",
     "Cenas",
     "Saludable",
     "Postres",
+    "Dulce",
+]
+
+DietTagLiteral = Literal[
+    "keto",
+    "sin_azucar",
+    "vegetariana",
+    "vegana",
+    "alta_proteina",
 ]
 
 
@@ -97,6 +109,15 @@ class RecipeSchema(BaseModel):
         default=None,
         description="País o región culinaria (ej. 'Colombia', 'Perú', 'México').",
     )
+    totalWeightGrams: float | None = Field(
+        default=None,
+        ge=0,
+        description="Peso total estimado de la receta completa en gramos.",
+    )
+    dietTags: list[str] = Field(
+        default_factory=list,
+        description="Etiquetas de dieta: keto, sin_azucar, vegetariana, vegana, alta_proteina.",
+    )
     ingredients: list[IngredientSchema] = Field(..., min_length=1)
     instructions: list[str] = Field(..., min_length=1)
     nutrition: NutritionInfoSchema
@@ -157,6 +178,55 @@ class GeminiRecipeTranslation(BaseModel):
         min_length=1,
         description="Lista de pasos de preparación traducidos al español en el mismo orden exacto.",
     )
+
+
+class AdaptRequest(BaseModel):
+    recipe: RecipeSchema
+    targetDiet: DietTagLiteral = Field(
+        ...,
+        description="Dieta objetivo: keto, sin_azucar, vegetariana, vegana o alta_proteina.",
+    )
+
+
+class GeminiAdaptedRecipeBody(BaseModel):
+    title: str = Field(..., min_length=2)
+    description: str = Field(..., min_length=10)
+    servings: int = Field(..., ge=1, le=24)
+    prepTimeMinutes: int = Field(..., ge=0)
+    cookTimeMinutes: int = Field(..., ge=0)
+    category: RecipeCategory
+    totalWeightGrams: float | None = Field(default=None, ge=0)
+    dietTags: list[DietTagLiteral] = Field(default_factory=list)
+    ingredients: list[IngredientSchema] = Field(..., min_length=1)
+    instructions: list[str] = Field(..., min_length=1)
+    nutrition: NutritionInfoSchema
+
+
+class GeminiRecipeAdaptation(BaseModel):
+    feasible: bool = Field(
+        ...,
+        description="True solo si la adaptación culinaria tiene sentido real y queda deliciosa.",
+    )
+    message: str = Field(
+        ...,
+        min_length=5,
+        description="Mensaje claro en español explicando el resultado o por qué no conviene adaptarla.",
+    )
+    adaptationNote: str | None = Field(
+        default=None,
+        description="Nota corta en español resumiendo qué ingredientes o pasos se ajustaron.",
+    )
+    adaptedRecipe: GeminiAdaptedRecipeBody | None = Field(
+        default=None,
+        description="Receta adaptada completa en español cuando feasible es True.",
+    )
+
+
+class AdaptResponse(BaseModel):
+    feasible: bool
+    message: str
+    adaptationNote: str | None = None
+    adaptedRecipe: RecipeSchema | None = None
 
 
 class HealthResponse(BaseModel):

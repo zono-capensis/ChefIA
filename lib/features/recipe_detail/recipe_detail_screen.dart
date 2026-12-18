@@ -11,11 +11,14 @@ import '../../core/utils/recipe_share_formatter.dart';
 import '../../core/widgets/platform_badge.dart';
 import '../../core/widgets/recipe_image.dart';
 import '../../core/widgets/region_badge.dart';
+import '../explore/explore_providers.dart';
 import '../importer/data/recipe_import_service.dart';
 import '../importer/importer_providers.dart';
 import '../pantry/pantry_provider.dart';
 import '../shopping_list/shopping_list_provider.dart';
 import 'cooking_mode_screen.dart';
+
+enum _NutritionBasis { perServing, per100g }
 
 class RecipeDetailScreen extends ConsumerStatefulWidget {
   const RecipeDetailScreen({
@@ -37,17 +40,23 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 
   MeasurementUnit? _selectedUnitOverride;
   int? _targetServings;
+  _NutritionBasis _nutritionBasis = _NutritionBasis.perServing;
   final Set<int> _checkedIngredients = {};
   final Set<int> _completedSteps = {};
+
   bool _isTranslating = false;
   bool _wasTranslatedInSession = false;
 
+  bool _isAdapting = false;
+  Recipe? _adaptedRecipe;
+  DietTag? _adaptedDiet;
+  String? _adaptationNote;
+  DietTag? _infeasibleDiet;
+  String? _infeasibleMessage;
+
   bool _canShowTranslateButton(Recipe recipe) {
-    if (_wasTranslatedInSession) return false;
-    final isExternalApiRecipe =
-        recipe.id.startsWith('mealdb_') || recipe.id.startsWith('sp_');
-    if (isExternalApiRecipe) return true;
-    return false;
+    if (_wasTranslatedInSession || _adaptedRecipe != null) return false;
+    return recipe.id.startsWith('mealdb_') || recipe.id.startsWith('sp_');
   }
 
   Future<void> _translateRecipe(Recipe recipe) async {
@@ -64,7 +73,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       );
       if (!mounted) return;
 
-      // Update session cache and persisted local copy if already saved.
       ref.read(remoteRecipesCacheProvider.notifier).putAll([translated]);
       final isStoredLocally = ref
           .read(recipesProvider)
@@ -79,11 +87,13 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       });
 
       ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
+        ..clearSnackBars()
         ..showSnackBar(
           const SnackBar(
+            behavior: SnackBarBehavior.fixed,
+            duration: Duration(seconds: 2),
             content: Text(
-              'Receta traducida al español. Puedes guardarla en Mis Recetas.',
+              'Receta traducida al español. Puedes guardarla en Mis recetas.',
             ),
           ),
         );
@@ -91,31 +101,174 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       if (!mounted) return;
       setState(() => _isTranslating = false);
       ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
+        ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
+            behavior: SnackBarBehavior.fixed,
+            duration: const Duration(seconds: 3),
             content: Text(error.message),
-            action: error.isConnectionError
-                ? SnackBarAction(
-                    label: 'Ajustes',
-                    onPressed: () => context.go('/settings'),
-                  )
-                : null,
           ),
         );
     } catch (_) {
       if (!mounted) return;
       setState(() => _isTranslating = false);
       ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
+        ..clearSnackBars()
         ..showSnackBar(
           const SnackBar(
+            behavior: SnackBarBehavior.fixed,
+            duration: Duration(seconds: 2),
             content: Text(
               'No pudimos traducir la receta en este momento. Inténtalo de nuevo.',
             ),
           ),
         );
     }
+  }
+
+  Future<void> _openAdaptSheet(Recipe baseRecipe) async {
+    if (_isAdapting) return;
+
+    final selectedDiet = await showModalBottomSheet<DietTag>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final colorScheme = theme.colorScheme;
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Adaptar receta con ChefIA',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Elige la dieta objetivo. ChefIA evaluará primero si es culinariamente viable.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                for (final diet in DietTag.values)
+                  ListTile(
+                    dense: true,
+                    leading: Text(
+                      diet.emoji,
+                      style: const TextStyle(fontSize: 22),
+                    ),
+                    title: Text(
+                      diet.label,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: baseRecipe.dietTags.contains(diet.key)
+                        ? const Text('Esta receta ya cumple esta dieta')
+                        : null,
+                    trailing: baseRecipe.dietTags.contains(diet.key)
+                        ? Icon(
+                            Icons.check_circle_rounded,
+                            color: colorScheme.secondary,
+                          )
+                        : const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(sheetContext).pop(diet),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (selectedDiet == null || !mounted) return;
+    await _runRecipeAdaptation(baseRecipe: baseRecipe, targetDiet: selectedDiet);
+  }
+
+  Future<void> _runRecipeAdaptation({
+    required Recipe baseRecipe,
+    required DietTag targetDiet,
+  }) async {
+    setState(() {
+      _isAdapting = true;
+      _infeasibleDiet = null;
+      _infeasibleMessage = null;
+    });
+
+    final baseUrl = ref.read(settingsProvider).importApiBaseUrl;
+    final service = ref.read(recipeImportServiceProvider);
+
+    try {
+      final result = await service.adaptRecipe(
+        baseUrl: baseUrl,
+        recipe: baseRecipe,
+        targetDiet: targetDiet,
+      );
+      if (!mounted) return;
+
+      if (result.feasible && result.adaptedRecipe != null) {
+        final adapted = result.adaptedRecipe!;
+        ref.read(remoteRecipesCacheProvider.notifier).putAll([adapted]);
+        setState(() {
+          _isAdapting = false;
+          _adaptedRecipe = adapted;
+          _adaptedDiet = targetDiet;
+          _adaptationNote =
+              (result.adaptationNote != null &&
+                  result.adaptationNote!.isNotEmpty)
+              ? result.adaptationNote
+              : result.message;
+          _targetServings = null;
+          _checkedIngredients.clear();
+          _completedSteps.clear();
+        });
+      } else {
+        setState(() {
+          _isAdapting = false;
+          _infeasibleDiet = targetDiet;
+          _infeasibleMessage = result.message.isNotEmpty
+              ? result.message
+              : 'Esta receta no se puede adaptar a ${targetDiet.label} sin arruinar su resultado. Te recomendamos buscar una receta nativa.';
+        });
+      }
+    } on RecipeImportException catch (error) {
+      if (!mounted) return;
+      setState(() => _isAdapting = false);
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.fixed,
+            duration: const Duration(seconds: 3),
+            content: Text(error.message),
+          ),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isAdapting = false);
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.fixed,
+            duration: Duration(seconds: 2),
+            content: Text(
+              'No pudimos adaptar la receta en este momento. Inténtalo de nuevo.',
+            ),
+          ),
+        );
+    }
+  }
+
+  void _exploreNativeDiet(DietTag diet) {
+    ref.read(exploreFilterProvider.notifier).filterBySingleDiet(diet.key);
+    ref.read(exploreRemoteProvider.notifier).fetchNow();
+    context.go('/explore');
   }
 
   Future<void> _shareRecipe({
@@ -196,9 +349,11 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 
     if (missing.isEmpty) {
       ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
+        ..clearSnackBars()
         ..showSnackBar(
           const SnackBar(
+            behavior: SnackBarBehavior.fixed,
+            duration: Duration(seconds: 2),
             content: Text(
               '¡Ya tienes todos los ingredientes en Mi Despensa!',
             ),
@@ -219,9 +374,11 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         );
 
     ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
+      ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.fixed,
+          duration: const Duration(seconds: 3),
           content: Text(
             addedCount > 0
                 ? 'Se ${addedCount == 1 ? 'agregó 1 ingrediente faltante' : 'agregaron $addedCount ingredientes faltantes'} a tu Lista de Compras.'
@@ -237,8 +394,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final recipe = ref.watch(recipeByIdProvider(widget.recipeId));
-    if (recipe == null) {
+    final originalRecipe = ref.watch(recipeByIdProvider(widget.recipeId));
+    if (originalRecipe == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Receta no encontrada')),
         body: const Center(
@@ -253,6 +410,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       );
     }
 
+    final recipe = _adaptedRecipe ?? originalRecipe;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final defaultUnit = ref.watch(
@@ -270,7 +428,12 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final isSaved = ref.watch(
       savedRecipeIdsProvider.select((ids) => ids.contains(recipe.id)),
     );
-    final showTranslate = _canShowTranslateButton(recipe);
+    final showTranslate = _canShowTranslateButton(originalRecipe);
+
+    final weightEstimate = recipe.resolveTotalWeight(converter: converter);
+    final displayedNutrition = _nutritionBasis == _NutritionBasis.per100g
+        ? recipe.nutritionPer100g(converter: converter)
+        : recipe.nutrition;
 
     void updateServings(int next) {
       final clamped = next.clamp(_minServings, _maxServings);
@@ -440,6 +603,27 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                       if (recipe.region != null)
                         RegionBadge(region: recipe.region!),
                       PlatformBadge(platform: recipe.sourcePlatform),
+                      for (final tag in recipe.dietTags
+                          .map(DietTag.fromKey)
+                          .whereType<DietTag>())
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colorScheme.secondaryContainer,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '${tag.emoji} ${tag.label}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: colorScheme.onSecondaryContainer,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -472,15 +656,19 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                       ),
                     ],
                   ),
-                  if (showTranslate) ...[
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: _isTranslating
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _isAdapting
                             ? null
-                            : () => _translateRecipe(recipe),
-                        icon: _isTranslating
+                            : () => _openAdaptSheet(originalRecipe),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 42),
+                        ),
+                        icon: _isAdapting
                             ? SizedBox(
                                 width: 16,
                                 height: 16,
@@ -489,13 +677,77 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                                   color: colorScheme.primary,
                                 ),
                               )
-                            : const Icon(Icons.translate_rounded, size: 18),
+                            : const Icon(
+                                Icons.auto_fix_high_rounded,
+                                size: 18,
+                              ),
                         label: Text(
-                          _isTranslating
-                              ? 'Traduciendo al español...'
-                              : 'Traducir al español',
+                          _isAdapting
+                              ? 'Evaluando adaptación...'
+                              : 'Adaptar receta',
                         ),
                       ),
+                      if (showTranslate)
+                        OutlinedButton.icon(
+                          onPressed: _isTranslating
+                              ? null
+                              : () => _translateRecipe(originalRecipe),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 42),
+                          ),
+                          icon: _isTranslating
+                              ? SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: colorScheme.primary,
+                                  ),
+                                )
+                              : const Icon(Icons.translate_rounded, size: 18),
+                          label: Text(
+                            _isTranslating
+                                ? 'Traduciendo...'
+                                : 'Traducir al español',
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (_adaptedRecipe != null && _adaptedDiet != null) ...[
+                    const SizedBox(height: 14),
+                    _AdaptedNoticeCard(
+                      diet: _adaptedDiet!,
+                      note:
+                          _adaptationNote ??
+                          'Receta adaptada a ${_adaptedDiet!.label}.',
+                      isSaved: isSaved,
+                      onSaveAdapted: toggleSave,
+                      onRestoreOriginal: () {
+                        setState(() {
+                          _adaptedRecipe = null;
+                          _adaptedDiet = null;
+                          _adaptationNote = null;
+                          _targetServings = null;
+                          _checkedIngredients.clear();
+                          _completedSteps.clear();
+                        });
+                      },
+                    ),
+                  ],
+                  if (_infeasibleMessage != null &&
+                      _infeasibleDiet != null) ...[
+                    const SizedBox(height: 14),
+                    _InfeasibleAdaptationCard(
+                      diet: _infeasibleDiet!,
+                      message: _infeasibleMessage!,
+                      onExploreNative: () =>
+                          _exploreNativeDiet(_infeasibleDiet!),
+                      onDismiss: () {
+                        setState(() {
+                          _infeasibleDiet = null;
+                          _infeasibleMessage = null;
+                        });
+                      },
                     ),
                   ],
                   const SizedBox(height: 26),
@@ -900,18 +1152,221 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Valores estimados por porción',
+                    _nutritionBasis == _NutritionBasis.per100g
+                        ? 'Valores estimados por cada 100 g'
+                        : 'Valores estimados por porción',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _NutritionTableCard(nutrition: recipe.nutrition),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<_NutritionBasis>(
+                      segments: const [
+                        ButtonSegment(
+                          value: _NutritionBasis.perServing,
+                          label: Text('Por porción'),
+                        ),
+                        ButtonSegment(
+                          value: _NutritionBasis.per100g,
+                          label: Text('Por 100 g'),
+                        ),
+                      ],
+                      selected: {_nutritionBasis},
+                      onSelectionChanged: (selection) {
+                        setState(() => _nutritionBasis = selection.first);
+                      },
+                    ),
+                  ),
+                  if (_nutritionBasis == _NutritionBasis.per100g &&
+                      weightEstimate.isEstimated) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 15,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            weightEstimate.isLowConfidence
+                                ? 'Estimación aproximada basada en peso estándar (~${weightEstimate.grams.round()} g totales).'
+                                : 'Estimación calculada con el peso total de los ingredientes (~${weightEstimate.grams.round()} g).',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  _NutritionTableCard(nutrition: displayedNutrition),
                 ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AdaptedNoticeCard extends StatelessWidget {
+  const _AdaptedNoticeCard({
+    required this.diet,
+    required this.note,
+    required this.isSaved,
+    required this.onSaveAdapted,
+    required this.onRestoreOriginal,
+  });
+
+  final DietTag diet;
+  final String note;
+  final bool isSaved;
+  final VoidCallback onSaveAdapted;
+  final VoidCallback onRestoreOriginal;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      color: colorScheme.secondaryContainer.withValues(alpha: 0.7),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(diet.emoji, style: const TextStyle(fontSize: 18)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Receta adaptada a ${diet.label}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: colorScheme.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              note,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSecondaryContainer,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: onSaveAdapted,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 38),
+                  ),
+                  icon: Icon(
+                    isSaved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_add_outlined,
+                    size: 18,
+                  ),
+                  label: Text(
+                    isSaved ? 'Guardada en Mis recetas' : 'Guardar adaptada',
+                  ),
+                ),
+                TextButton(
+                  onPressed: onRestoreOriginal,
+                  child: const Text('Volver a la original'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfeasibleAdaptationCard extends StatelessWidget {
+  const _InfeasibleAdaptationCard({
+    required this.diet,
+    required this.message,
+    required this.onExploreNative,
+    required this.onDismiss,
+  });
+
+  final DietTag diet;
+  final String message;
+  final VoidCallback onExploreNative;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      color: colorScheme.tertiaryContainer.withValues(alpha: 0.7),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  color: colorScheme.onTertiaryContainer,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'No recomendamos adaptarla a ${diet.label}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: colorScheme.onTertiaryContainer,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Cerrar aviso',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onDismiss,
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              message,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onTertiaryContainer,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 10),
+            FilledButton.tonalIcon(
+              onPressed: onExploreNative,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 40),
+              ),
+              icon: const Icon(Icons.explore_outlined, size: 18),
+              label: Text('Buscar recetas ${diet.label}'),
+            ),
+          ],
+        ),
       ),
     );
   }

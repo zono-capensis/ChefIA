@@ -76,10 +76,11 @@ class LatamRecipeCatalog {
   }
 
   /// Searches the Latam catalog ignoring accents and letter case across title,
-  /// description, region, category, and ingredients.
+  /// description, region, category, diets, and ingredients.
   Future<List<Recipe>> search({
     String? query,
     String? category,
+    Set<String>? dietTags,
     List<String>? pantryIngredients,
     int limit = 24,
   }) async {
@@ -91,11 +92,16 @@ class LatamRecipeCatalog {
         ? const <String>[]
         : normalizedQuery.split(' ').where((t) => t.isNotEmpty).toList();
     final pantry = pantryIngredients ?? const <String>[];
+    final requiredDiets = dietTags ?? const <String>{};
 
     final scored = <({Recipe recipe, int score})>[];
 
     for (final recipe in all) {
-      if (!_matchesCategory(recipe, category)) continue;
+      if (!matchesMealCategory(recipe, category)) continue;
+      if (requiredDiets.isNotEmpty &&
+          !requiredDiets.every((tag) => recipe.dietTags.contains(tag))) {
+        continue;
+      }
 
       var relevance = 0;
 
@@ -143,10 +149,11 @@ class LatamRecipeCatalog {
           ? countRecipePantryMatches(recipe, pantry)
           : 0;
 
-      // When browsing by pantry only (no text query & no specific category),
+      // When browsing by pantry only (no text query, no specific category, no diet filter),
       // require at least one pantry ingredient match.
       if (normalizedQuery.isEmpty &&
           (category == null || category == 'Todas') &&
+          requiredDiets.isEmpty &&
           pantry.isNotEmpty &&
           pantryMatches == 0) {
         continue;
@@ -204,13 +211,24 @@ class LatamRecipeCatalog {
     return result;
   }
 
-  static bool _matchesCategory(Recipe recipe, String? category) {
+  /// Shared meal-type matcher mapping singular/plural categories and `Postres` <-> `Dulce`.
+  static bool matchesMealCategory(Recipe recipe, String? category) {
     if (category == null || category.isEmpty || category == 'Todas') {
       return true;
     }
-    if (category == 'Rápidas') {
-      return recipe.totalTimeMinutes <= 25;
-    }
-    return recipe.category == category;
+    final recCat = TextNormalizer.normalize(recipe.category);
+    final target = TextNormalizer.normalize(category);
+
+    return switch (target) {
+      'desayuno' || 'desayunos' =>
+        recCat == 'desayuno' || recCat == 'desayunos',
+      'almuerzo' || 'almuerzos' =>
+        recCat == 'almuerzo' || recCat == 'almuerzos',
+      'cena' || 'cenas' => recCat == 'cena' || recCat == 'cenas',
+      'dulce' || 'postres' || 'postre' =>
+        recCat == 'dulce' || recCat == 'postres' || recCat == 'postre',
+      'rapidas' => recipe.totalTimeMinutes <= 25,
+      _ => recCat == target,
+    };
   }
 }
