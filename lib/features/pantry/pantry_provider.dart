@@ -4,61 +4,25 @@ import '../../core/models/models.dart';
 import '../../core/services/local_storage_service.dart';
 import '../../core/utils/text_normalizer.dart';
 import '../explore/data/recipe_api_mapper.dart';
+import 'pantry_catalog.dart';
 
-/// Quick-pick staple ingredients shown in Mi Despensa (display label in Spanish).
-const List<String> commonPantryStaples = [
-  'Pollo',
-  'Arroz',
-  'Huevo',
-  'Leche',
-  'Harina',
-  'Tomate',
-  'Cebolla',
-  'Ajo',
-  'Papa',
-  'Pasta',
-  'Avena',
-  'Banano',
-  'Aguacate',
-  'Limón',
-  'Queso',
-  'Mantequilla',
-  'Aceite de oliva',
-  'Miel',
-  'Yogur',
-  'Salmón',
-  'Garbanzos',
-  'Quinoa',
-  'Champiñones',
-  'Cerdo',
-];
-
-const Map<String, String> _accentedDisplayLabels = {
-  'limon': 'Limón',
-  'salmon': 'Salmón',
-  'champinones': 'Champiñones',
-  'azucar': 'Azúcar',
-  'azucar glass': 'Azúcar glass',
-  'atun': 'Atún',
-  'pina': 'Piña',
-  'pimenton': 'Pimentón',
-  'jamon': 'Jamón',
-  'maiz': 'Maíz',
-  'brocoli': 'Brócoli',
-  'esparragos': 'Espárragos',
-  'arandanos': 'Arándanos',
-  'sesamo': 'Sésamo',
+/// Synonyms in Spanish so catalog variants (e.g. "quinua" / "quinoa", "pimenton paprika" / "paprika")
+/// match recipe ingredient names accurately.
+const Map<String, List<String>> _spanishAliases = {
+  'quinua': ['quinoa'],
+  'quinoa': ['quinua'],
+  'pimenton paprika': ['paprika', 'pimenton ahumado'],
+  'carne de res': ['carne', 'res', 'lomo'],
+  'platano': ['banano'],
+  'banano': ['platano'],
 };
 
 /// Formats a normalized pantry token for clean Spanish presentation.
-String formatPantryItemLabel(String normalizedItem) {
-  final accented = _accentedDisplayLabels[normalizedItem];
-  if (accented != null) return accented;
-  return TextNormalizer.formatDisplayLabel(normalizedItem);
-}
+String formatPantryItemLabel(String normalizedItem) =>
+    pantryLabelFor(normalizedItem);
 
 /// Checks if a single recipe ingredient is matched by any item in [pantryItems]
-/// (supports both Spanish and English culinary equivalents for remote APIs).
+/// (supports Spanish aliases and English culinary equivalents for remote APIs).
 bool isIngredientInPantry(String ingredientName, List<String> pantryItems) {
   if (pantryItems.isEmpty) return false;
   return pantryItems.any((pantryItem) {
@@ -68,6 +32,19 @@ bool isIngredientInPantry(String ingredientName, List<String> pantryItems) {
     )) {
       return true;
     }
+
+    final aliases = _spanishAliases[pantryItem];
+    if (aliases != null) {
+      for (final alias in aliases) {
+        if (TextNormalizer.ingredientMatchesPantryItem(
+          ingredientName: ingredientName,
+          pantryItem: alias,
+        )) {
+          return true;
+        }
+      }
+    }
+
     final englishEquivalent = RecipeApiMapper.spanishToEnglishTerms[pantryItem];
     if (englishEquivalent != null &&
         TextNormalizer.ingredientMatchesPantryItem(
@@ -115,8 +92,7 @@ class PantryNotifier extends Notifier<List<String>> {
       return false;
     }
     final next = [normalized, ...state];
-    state = List<String>.unmodifiable(next);
-    ref.read(localStorageServiceProvider).savePantryItems(next);
+    _persist(next);
     return true;
   }
 
@@ -124,8 +100,7 @@ class PantryNotifier extends Notifier<List<String>> {
     final normalized = TextNormalizer.normalize(rawItem);
     if (!state.contains(normalized)) return;
     final next = state.where((item) => item != normalized).toList();
-    state = List<String>.unmodifiable(next);
-    ref.read(localStorageServiceProvider).savePantryItems(next);
+    _persist(next);
   }
 
   void toggleItem(String rawItem) {
@@ -138,10 +113,41 @@ class PantryNotifier extends Notifier<List<String>> {
     }
   }
 
+  /// Adds all given ingredients in a single persisted update (used by "Marcar todas").
+  void addAll(Iterable<String> rawItems) {
+    final next = List<String>.from(state);
+    var changed = false;
+    for (final raw in rawItems) {
+      final normalized = TextNormalizer.normalize(raw);
+      if (normalized.isNotEmpty && !next.contains(normalized)) {
+        next.add(normalized);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    _persist(next);
+  }
+
+  /// Removes all given ingredients in a single persisted update (used by "Desmarcar todas").
+  void removeAll(Iterable<String> rawItems) {
+    final toRemove = rawItems
+        .map(TextNormalizer.normalize)
+        .where((item) => item.isNotEmpty)
+        .toSet();
+    if (toRemove.isEmpty) return;
+    final next = state.where((item) => !toRemove.contains(item)).toList();
+    if (next.length == state.length) return;
+    _persist(next);
+  }
+
   void clearAll() {
     if (state.isEmpty) return;
-    state = const [];
-    ref.read(localStorageServiceProvider).savePantryItems(const []);
+    _persist(const []);
+  }
+
+  void _persist(List<String> next) {
+    state = List<String>.unmodifiable(next);
+    ref.read(localStorageServiceProvider).savePantryItems(next);
   }
 }
 

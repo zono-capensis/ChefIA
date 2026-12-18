@@ -12,8 +12,8 @@ class RecipeApiMapper {
 
   static const Map<String, String> spanishToEnglishTerms = {
     'pollo': 'chicken',
-    'arroz': 'rice',
     'carne': 'beef',
+    'carne de res': 'beef',
     'res': 'beef',
     'cerdo': 'pork',
     'pescado': 'fish',
@@ -21,48 +21,157 @@ class RecipeApiMapper {
     'atun': 'tuna',
     'camarones': 'shrimp',
     'camaron': 'shrimp',
+    'tofu': 'tofu',
+    'lentejas': 'lentils',
+    'garbanzos': 'chickpea',
+    'frijoles': 'beans',
+    'jamon': 'ham',
+    'salchicha': 'sausage',
+    'huevo': 'egg',
+    'huevos': 'egg',
+    'arroz': 'rice',
     'pasta': 'pasta',
     'fideos': 'noodles',
+    'pan': 'bread',
+    'tortilla': 'tortilla',
+    'papa': 'potato',
+    'papas': 'potato',
+    'patata': 'potato',
+    'yuca': 'cassava',
+    'platano': 'plantain',
+    'avena': 'oats',
+    'quinua': 'quinoa',
+    'quinoa': 'quinoa',
+    'maiz': 'corn',
+    'batata': 'sweet potato',
+    'tomate': 'tomato',
+    'tomates': 'tomato',
+    'cebolla': 'onion',
+    'ajo': 'garlic',
+    'zanahoria': 'carrot',
+    'brocoli': 'broccoli',
+    'espinaca': 'spinach',
+    'lechuga': 'lettuce',
+    'pimenton': 'bell pepper',
+    'pepino': 'cucumber',
+    'calabacin': 'zucchini',
+    'champinones': 'mushroom',
+    'aguacate': 'avocado',
+    'repollo': 'cabbage',
+    'apio': 'celery',
+    'cilantro': 'cilantro',
+    'banano': 'banana',
+    'manzana': 'apple',
+    'naranja': 'orange',
+    'limon': 'lemon',
+    'fresa': 'strawberry',
+    'mango': 'mango',
+    'pina': 'pineapple',
+    'uvas': 'grapes',
+    'pera': 'pear',
+    'arandanos': 'blueberries',
+    'papaya': 'papaya',
+    'maracuya': 'passion fruit',
+    'leche': 'milk',
+    'queso': 'cheese',
+    'yogur': 'yogurt',
+    'mantequilla': 'butter',
+    'crema de leche': 'heavy cream',
+    'queso crema': 'cream cheese',
+    'aceite de oliva': 'olive oil',
+    'aceite vegetal': 'vegetable oil',
+    'aceite': 'oil',
+    'salsa de soya': 'soy sauce',
+    'vinagre': 'vinegar',
+    'mayonesa': 'mayonnaise',
+    'mostaza': 'mustard',
+    'salsa de tomate': 'tomato sauce',
+    'sal': 'salt',
+    'pimienta': 'pepper',
+    'azucar': 'sugar',
+    'harina': 'flour',
+    'polvo de hornear': 'baking powder',
+    'canela': 'cinnamon',
+    'comino': 'cumin',
+    'oregano': 'oregano',
+    'pimenton paprika': 'paprika',
+    'paprika': 'paprika',
+    'miel': 'honey',
+    'cafe': 'coffee',
+    'cacao': 'cocoa',
+    'chocolate': 'chocolate',
     'sopa': 'soup',
     'ensalada': 'salad',
     'tarta': 'cake',
     'pastel': 'cake',
     'galletas': 'cookies',
     'panqueques': 'pancake',
-    'huevo': 'egg',
-    'huevos': 'egg',
-    'leche': 'milk',
-    'harina': 'flour',
-    'tomate': 'tomato',
-    'tomates': 'tomato',
-    'cebolla': 'onion',
-    'ajo': 'garlic',
-    'papa': 'potato',
-    'papas': 'potato',
-    'patata': 'potato',
-    'avena': 'oats',
-    'banano': 'banana',
-    'platano': 'banana',
-    'manzana': 'apple',
-    'fresa': 'strawberry',
-    'limon': 'lemon',
-    'aguacate': 'avocado',
-    'queso': 'cheese',
-    'mantequilla': 'butter',
-    'aceite de oliva': 'olive oil',
-    'aceite': 'oil',
-    'miel': 'honey',
-    'yogur': 'yogurt',
-    'garbanzos': 'chickpea',
-    'lentejas': 'lentils',
-    'champinones': 'mushroom',
-    'espinaca': 'spinach',
-    'chocolate': 'chocolate',
     'tacos': 'tacos',
     'curry': 'curry',
     'pizza': 'pizza',
     'hamburguesa': 'burger',
   };
+
+  /// Generic placeholder instruction texts that should never be accepted as real recipes.
+  static const Set<String> _genericPlaceholderInstructions = {
+    'make and enjoy',
+    'cook and enjoy',
+    'prepare and enjoy',
+    'mix and enjoy',
+    'serve and enjoy',
+    'bake and enjoy',
+    'eat and enjoy',
+    'enjoy',
+    'enjoy your meal',
+    'n a',
+    'na',
+    'none',
+    'null',
+    'todo',
+    'tbd',
+    'coming soon',
+    'instructions coming soon',
+    'see video',
+    'watch video',
+    'watch the video',
+    'check video',
+    'follow the video',
+    'haz y disfruta',
+    'prepara y disfruta',
+    'cocina y disfruta',
+    'sin instrucciones',
+  };
+
+  /// Returns `true` only when [instructions] represent real, usable cooking steps
+  /// (at least 20 characters total and not a generic placeholder like "Make and enjoy").
+  static bool hasValidInstructions(List<String> instructions) {
+    if (instructions.isEmpty) return false;
+
+    final cleaned = instructions
+        .map((step) => step.trim())
+        .where((step) => step.isNotEmpty)
+        .toList();
+    if (cleaned.isEmpty) return false;
+
+    final joined = cleaned.join(' ').trim();
+    if (joined.length < 20) return false;
+
+    final normalized = TextNormalizer.normalize(joined);
+    if (normalized.length < 20) return false;
+    if (_genericPlaceholderInstructions.contains(normalized)) return false;
+
+    // Also reject single short sentences that are just variations of "make and enjoy".
+    if (cleaned.length == 1 &&
+        (normalized.startsWith('make and enjoy') ||
+            normalized.startsWith('cook and enjoy') ||
+            normalized.startsWith('just make and enjoy') ||
+            normalized.startsWith('watch the video') ||
+            normalized.split(' ').length < 5)) {
+      return false;
+    }
+
+    return true;
+  }
 
   /// Translates common Spanish food terms to English for English-only APIs like TheMealDB.
   String? translateToEnglishTerm(String rawQuery) {
@@ -72,7 +181,6 @@ class RecipeApiMapper {
     final direct = spanishToEnglishTerms[normalized];
     if (direct != null) return direct;
 
-    // Try matching individual words when user enters multi-word Spanish queries.
     final words = normalized.split(' ');
     final translatedWords = <String>[];
     var changed = false;
@@ -88,10 +196,25 @@ class RecipeApiMapper {
     return changed ? translatedWords.join(' ') : null;
   }
 
-  /// Maps a Spoonacular recipe JSON object into [Recipe].
-  Recipe fromSpoonacular(Map<String, dynamic> json) {
-    final rawId = json['id']?.toString() ?? '';
-    final title = (json['title'] as String? ?? 'Receta sin título').trim();
+  /// Maps a Spoonacular recipe JSON object into [Recipe], or returns `null`
+  /// if it lacks real cooking instructions or ingredients.
+  Recipe? fromSpoonacular(Map<String, dynamic> json) {
+    final rawId = json['id']?.toString().trim() ?? '';
+    final title = (json['title'] as String? ?? '').trim();
+    if (rawId.isEmpty || title.isEmpty) return null;
+
+    final rawIngredients =
+        json['extendedIngredients'] as List<dynamic>? ?? const [];
+    final ingredients = rawIngredients
+        .whereType<Map<String, dynamic>>()
+        .map(_parseSpoonacularIngredient)
+        .where((item) => item.name.isNotEmpty)
+        .toList();
+    if (ingredients.isEmpty) return null;
+
+    final instructions = _parseSpoonacularInstructions(json);
+    if (!hasValidInstructions(instructions)) return null;
+
     final rawSummary = (json['summary'] as String? ?? '').trim();
     final description = _stripHtml(rawSummary).isNotEmpty
         ? _truncate(_stripHtml(rawSummary), 220)
@@ -114,15 +237,6 @@ class RecipeApiMapper {
         .toList();
     final category = _mapSpoonacularCategory(dishTypes);
 
-    final rawIngredients =
-        json['extendedIngredients'] as List<dynamic>? ?? const [];
-    final ingredients = rawIngredients
-        .whereType<Map<String, dynamic>>()
-        .map(_parseSpoonacularIngredient)
-        .where((item) => item.name.isNotEmpty)
-        .toList();
-
-    final instructions = _parseSpoonacularInstructions(json);
     final nutrition = _parseSpoonacularNutrition(
       json['nutrition'] as Map<String, dynamic>?,
       ingredients.length,
@@ -133,33 +247,32 @@ class RecipeApiMapper {
       title: title,
       description: description,
       imageUrl: (json['image'] as String? ?? '').trim(),
-      sourceUrl: (json['sourceUrl'] as String? ??
-              json['spoonacularSourceUrl'] as String? ??
-              '')
-          .trim(),
+      sourceUrl:
+          (json['sourceUrl'] as String? ??
+                  json['spoonacularSourceUrl'] as String? ??
+                  '')
+              .trim(),
       sourcePlatform: SourcePlatform.api,
       servings: servings,
       prepTimeMinutes: resolvedPrep,
       cookTimeMinutes: resolvedCook,
       category: category,
       ingredients: ingredients,
-      instructions: instructions.isNotEmpty
-          ? instructions
-          : const [
-              'Prepara y pesa todos los ingredientes antes de comenzar.',
-              'Combina y cocina siguiendo el orden tradicional de la receta hasta lograr el punto deseado.',
-            ],
+      instructions: instructions,
       nutrition: nutrition,
     );
   }
 
-  /// Maps a TheMealDB meal JSON object into [Recipe].
-  Recipe fromTheMealDb(Map<String, dynamic> json) {
+  /// Maps a TheMealDB meal JSON object into [Recipe], or returns `null`
+  /// if its instructions are missing, too short (< 20 chars), or generic placeholders.
+  Recipe? fromTheMealDb(Map<String, dynamic> json) {
     final rawId = (json['idMeal']?.toString() ?? '').trim();
-    final title = (json['strMeal'] as String? ?? 'Receta sin título').trim();
-    final area = (json['strArea'] as String? ?? '').trim();
-    final mealCategory = (json['strCategory'] as String? ?? '').trim();
-    final category = _mapTheMealDbCategory(mealCategory);
+    final title = (json['strMeal'] as String? ?? '').trim();
+    if (rawId.isEmpty || title.isEmpty) return null;
+
+    final rawInstructions = (json['strInstructions'] as String? ?? '').trim();
+    final instructions = splitInstructions(rawInstructions);
+    if (!hasValidInstructions(instructions)) return null;
 
     final ingredients = <Ingredient>[];
     for (var i = 1; i <= 20; i++) {
@@ -173,9 +286,11 @@ class RecipeApiMapper {
         ),
       );
     }
+    if (ingredients.isEmpty) return null;
 
-    final rawInstructions = (json['strInstructions'] as String? ?? '').trim();
-    final instructions = _splitInstructions(rawInstructions);
+    final area = (json['strArea'] as String? ?? '').trim();
+    final mealCategory = (json['strCategory'] as String? ?? '').trim();
+    final category = _mapTheMealDbCategory(mealCategory);
 
     final descriptionParts = <String>[];
     if (area.isNotEmpty && area.toLowerCase() != 'unknown') {
@@ -209,13 +324,65 @@ class RecipeApiMapper {
       cookTimeMinutes: estimatedCook,
       category: category,
       ingredients: ingredients,
-      instructions: instructions.isNotEmpty
-          ? instructions
-          : const [
-              'Prepara todos los ingredientes y sigue la cocción a fuego medio hasta integrar los sabores.',
-            ],
+      instructions: instructions,
       nutrition: _estimateNutrition(category, ingredients.length),
     );
+  }
+
+  /// Splits raw instruction text cleanly across line breaks (`\r\n`, `\n`),
+  /// explicit step markers (`STEP 1`, `PASO 1`), and numbered enumerations (`1.`, `2)`).
+  static List<String> splitInstructions(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return const [];
+
+    var normalized = trimmed
+        .replaceAll('\r\n', '\n')
+        .replaceAll('\r', '\n')
+        // Break before explicit STEP / PASO markers even when inline.
+        .replaceAllMapped(
+          RegExp(r'(?:^|\s+)(?:STEP|PASO)\s*\d+[:.\-\s]*', caseSensitive: false),
+          (_) => '\n',
+        )
+        // Break before inline numbered steps like "1. Heat pan. 2. Add onion."
+        .replaceAllMapped(
+          RegExp(r'(?:^|(?<=[\s.!?]))\d{1,2}[.)]\s+(?=[A-Za-zÁÉÍÓÚáéíóúÑñ])'),
+          (_) => '\n',
+        );
+
+    final rawLines = normalized
+        .split('\n')
+        .map((line) => line.trim())
+        .map(
+          (line) => line
+              .replaceFirst(
+                RegExp(
+                  r'^(?:STEP|PASO)\s*\d+[:.\-\s]*',
+                  caseSensitive: false,
+                ),
+                '',
+              )
+              .replaceFirst(RegExp(r'^\d{1,2}[.)]\s*'), '')
+              .replaceFirst(RegExp(r'^[-•*]\s+'), '')
+              .trim(),
+        )
+        .where((line) => line.length > 3)
+        .toList();
+
+    if (rawLines.isEmpty) return const [];
+    if (rawLines.length >= 2) return rawLines;
+
+    // Single long paragraph: split into readable steps by sentence boundaries.
+    final single = rawLines.first;
+    if (single.length > 140) {
+      final sentences = single
+          .split(RegExp(r'(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ])'))
+          .map((s) => s.trim())
+          .where((s) => s.length > 5)
+          .toList();
+      if (sentences.length >= 2) return sentences;
+    }
+
+    return rawLines;
   }
 
   /// Parses free-text measures (e.g. `"1 1/2 cups"`, `"200g"`, `"2 tbsp"`) into an [Ingredient]
@@ -276,7 +443,6 @@ class RecipeApiMapper {
 
     final normalizedUnit = TextNormalizer.normalize(rawUnit);
 
-    // 1. Metric weight / volume units provided directly.
     if (normalizedUnit == 'g' ||
         normalizedUnit == 'gr' ||
         normalizedUnit == 'gram' ||
@@ -354,7 +520,6 @@ class RecipeApiMapper {
       );
     }
 
-    // 2. Imperial mass units (oz / lb) -> convert to grams.
     if (normalizedUnit == 'oz' ||
         normalizedUnit == 'ounce' ||
         normalizedUnit == 'ounces') {
@@ -392,7 +557,6 @@ class RecipeApiMapper {
       );
     }
 
-    // 3. Household volumetric units (cup, tbsp, tsp) -> translate to Spanish & convert to metric.
     final spanishVolumetric = _mapVolumetricUnitToSpanish(normalizedUnit);
     if (spanishVolumetric != null) {
       final metric = converter.convertVolumetricToMetric(
@@ -409,7 +573,6 @@ class RecipeApiMapper {
       );
     }
 
-    // 4. Countable units (cloves, slices, whole items, etc.).
     final estimatedUnitWeight = _estimateUnitWeightGrams(
       cleanedName,
       normalizedUnit,
@@ -505,7 +668,7 @@ class RecipeApiMapper {
     if (steps.isNotEmpty) return steps;
 
     final plain = (json['instructions'] as String? ?? '').trim();
-    return _splitInstructions(_stripHtml(plain));
+    return splitInstructions(_stripHtml(plain));
   }
 
   NutritionInfo _parseSpoonacularNutrition(
@@ -547,7 +710,6 @@ class RecipeApiMapper {
   static (double?, String) _extractNumericAndUnit(String input) {
     final trimmed = input.trim();
 
-    // Mixed number: e.g. "1 1/2 cups"
     final mixedMatch = RegExp(
       r'^(\d+)\s+(\d+)\s*/\s*(\d+)\s*(.*)$',
     ).firstMatch(trimmed);
@@ -559,7 +721,6 @@ class RecipeApiMapper {
       return (den == 0 ? whole : whole + (num / den), unit);
     }
 
-    // Fraction: e.g. "1/2 cup"
     final fracMatch = RegExp(
       r'^(\d+)\s*/\s*(\d+)\s*(.*)$',
     ).firstMatch(trimmed);
@@ -570,7 +731,6 @@ class RecipeApiMapper {
       return (den == 0 ? 0 : num / den, unit);
     }
 
-    // Range or standard decimal: e.g. "2-3 tbsp", "200g", "1.5 cups"
     final numMatch = RegExp(
       r'^(\d+(?:[.,]\d+)?)(?:\s*-\s*\d+(?:[.,]\d+)?)?\s*(.*)$',
     ).firstMatch(trimmed);
@@ -679,32 +839,6 @@ class RecipeApiMapper {
       return 'Cenas';
     }
     return 'Almuerzos';
-  }
-
-  static List<String> _splitInstructions(String raw) {
-    if (raw.isEmpty) return const [];
-    final normalized = raw.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
-    final lines = normalized
-        .split('\n')
-        .map((line) => line.trim())
-        .where((line) => line.isNotEmpty)
-        .map(
-          (line) => line
-              .replaceFirst(RegExp(r'^(?:STEP|PASO)\s*\d+[:.\-\s]*', caseSensitive: false), '')
-              .replaceFirst(RegExp(r'^\d+[.)]\s*'), '')
-              .trim(),
-        )
-        .where((line) => line.length > 3)
-        .toList();
-
-    if (lines.length >= 2) return lines;
-
-    // If the API returned one long paragraph, split into readable sentences.
-    return normalized
-        .split(RegExp(r'(?<=[.!?])\s+'))
-        .map((s) => s.trim())
-        .where((s) => s.length > 5)
-        .toList();
   }
 
   static NutritionInfo _estimateNutrition(String category, int ingredientCount) {
