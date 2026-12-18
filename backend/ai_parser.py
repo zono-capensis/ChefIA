@@ -37,7 +37,7 @@ from services.unsplash import fetch_unsplash_photo
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_GENERATE_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_IMPORT_MODEL = "gemini-3.5-flash-lite"
-RETRY_BACKOFF_SECONDS: tuple[float, ...] = (3.0, 6.0)
+RETRY_BACKOFF_SECONDS: tuple[float, ...] = (1.0, 2.0, 4.0)
 _FILE_POLL_INTERVAL_SECONDS = 1.5
 _FILE_POLL_TIMEOUT_SECONDS = 60.0
 
@@ -102,7 +102,6 @@ Reglas estrictas para generar recetas:
 """.strip()
 
 _T = TypeVar("_T", bound=BaseModel)
-_R = TypeVar("_R")
 
 
 class MissingApiKeyError(Exception):
@@ -148,38 +147,36 @@ def _is_retryable_gemini_error(exc: Exception) -> bool:
     return any(marker in message for marker in retry_markers)
 
 
-def call_gemini_with_retries(
-    operation: Callable[[], _R],
+def _generate_with_retries(
     *,
+    client: genai.Client,
+    model_name: str,
+    contents: Any,
+    config: types.GenerateContentConfig,
     retry_delays: tuple[float, ...] = RETRY_BACKOFF_SECONDS,
-    sleep_fn: Callable[[float], None] | None = None,
-    on_retry: Callable[[int, float], None] | None = None,
-) -> _R:
-    """
-    Executes a Gemini API operation with up to 2 automatic retries (3 s, then 6 s)
-    when Gemini responds with HTTP 429 (rate limit) or HTTP 503 (service unavailable).
-    Raises `AIServiceBusyError` if retries are exhausted so callers do NOT escalate
-    to heavier video/audio download tiers on transient API overload.
-    """
-    sleeper = sleep_fn or time.sleep
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> types.GenerateContentResponse:
+    """Calls Gemini with up to 3 automatic exponential backoff retries (1s, 2s, 4s) on 429/503."""
     last_error: Exception | None = None
     total_attempts = 1 + len(retry_delays)
 
     for attempt in range(total_attempts):
         try:
-            return operation()
+            return client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=config,
+            )
         except Exception as exc:  # noqa: BLE001
             last_error = exc
-            if not _is_retryable_gemini_error(exc):
+            is_retryable = _is_retryable_gemini_error(exc)
+            if not is_retryable:
                 raise AIParserError(
                     f"No pudimos procesar la solicitud con Gemini en este momento: {exc}"
                 ) from exc
 
             if attempt < len(retry_delays):
-                delay = retry_delays[attempt]
-                if on_retry is not None:
-                    on_retry(attempt + 1, delay)
-                sleeper(delay)
+                sleep_fn(retry_delays[attempt])
                 continue
 
             raise AIServiceBusyError(
@@ -188,29 +185,6 @@ def call_gemini_with_retries(
             ) from exc
 
     raise AIParserError(f"Error inesperado al consultar Gemini: {last_error}")
-
-
-def _generate_with_retries(
-    *,
-    client: genai.Client,
-    model_name: str,
-    contents: Any,
-    config: types.GenerateContentConfig,
-    retry_delays: tuple[float, ...] = RETRY_BACKOFF_SECONDS,
-    sleep_fn: Callable[[float], None] | None = None,
-    on_retry: Callable[[int, float], None] | None = None,
-) -> types.GenerateContentResponse:
-    """Calls Gemini `generate_content` via `call_gemini_with_retries` (max 2 retries: 3 s, 6 s)."""
-    return call_gemini_with_retries(
-        lambda: client.models.generate_content(
-            model=model_name,
-            contents=contents,
-            config=config,
-        ),
-        retry_delays=retry_delays,
-        sleep_fn=sleep_fn,
-        on_retry=on_retry,
-    )
 
 
 def _get_api_key_and_model() -> tuple[str, str]:
@@ -279,11 +253,9 @@ def _wait_for_gemini_file_active(
     *,
     poll_interval: float = _FILE_POLL_INTERVAL_SECONDS,
     timeout_seconds: float = _FILE_POLL_TIMEOUT_SECONDS,
-    sleep_fn: Callable[[float], None] | None = None,
-    on_retry: Callable[[int, float], None] | None = None,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> types.File:
     """Polls Gemini Files API until the uploaded audio/video reaches ACTIVE state."""
-    sleeper = sleep_fn or time.sleep
     current = uploaded_file
     file_name = getattr(current, "name", None)
     if not file_name:
@@ -305,12 +277,8 @@ def _wait_for_gemini_file_active(
             raise AIParserError(
                 "El procesamiento del archivo multimedia tardó demasiado. Intenta nuevamente."
             )
-        sleeper(poll_interval)
-        current = call_gemini_with_retries(
-            lambda: client.files.get(name=file_name),
-            sleep_fn=sleeper,
-            on_retry=on_retry,
-        )
+        sleep_fn(poll_interval)
+        current = client.files.get(name=file_name)
 
 
 def _extract_with_gemini_media_file(
@@ -319,23 +287,15 @@ def _extract_with_gemini_media_file(
     model_name: str,
     media: DownloadedMedia,
     prompt: str,
-    on_retry: Callable[[int, float], None] | None = None,
 ) -> GeminiRecipeExtraction:
     """Uploads local /tmp media to Gemini Files API, waits for ACTIVE, runs model, and cleans up."""
     uploaded_file: types.File | None = None
     try:
-        uploaded_file = call_gemini_with_retries(
-            lambda: client.files.upload(
-                file=str(media.file_path),
-                config={"mime_type": media.mime_type},
-            ),
-            on_retry=on_retry,
+        uploaded_file = client.files.upload(
+            file=str(media.file_path),
+            config={"mime_type": media.mime_type},
         )
-        active_file = _wait_for_gemini_file_active(
-            client,
-            uploaded_file,
-            on_retry=on_retry,
-        )
+        active_file = _wait_for_gemini_file_active(client, uploaded_file)
         response = _generate_with_retries(
             client=client,
             model_name=model_name,
@@ -346,7 +306,6 @@ def _extract_with_gemini_media_file(
                 response_schema=GeminiRecipeExtraction,
                 temperature=0.2,
             ),
-            on_retry=on_retry,
         )
         return _parse_structured_response(response, GeminiRecipeExtraction)
     finally:
@@ -446,7 +405,6 @@ def extract_recipe_tiered(
             eta_seconds=4,
             message="Analizando texto con ChefIA...",
         )
-        # Reintenta hasta 2 veces (3 s, 6 s) en 429/503 sin escalar a descarga multimedia.
         level1_response = _generate_with_retries(
             client=client,
             model_name=model_name,
@@ -456,16 +414,6 @@ def extract_recipe_tiered(
                 response_mime_type="application/json",
                 response_schema=GeminiRecipeExtraction,
                 temperature=0.2,
-            ),
-            on_retry=lambda retry_num, delay: _emit_progress(
-                on_progress,
-                stage="level1_ai",
-                progress=0.55,
-                eta_seconds=int(delay) + 4,
-                message=(
-                    f"ChefIA está con alta demanda. Reintentando análisis de texto "
-                    f"({retry_num}/{len(RETRY_BACKOFF_SECONDS)}) en {int(delay)} s..."
-                ),
             ),
         )
         level1_extraction = _parse_structured_response(
@@ -506,22 +454,11 @@ def extract_recipe_tiered(
         audio_media = None
 
     if audio_media is not None:
-        # Reintenta hasta 2 veces (3 s, 6 s) en 429/503 sin escalar a descarga de video.
         audio_extraction = _extract_with_gemini_media_file(
             client=client,
             model_name=model_name,
             media=audio_media,
             prompt=_build_audio_prompt(metadata),
-            on_retry=lambda retry_num, delay: _emit_progress(
-                on_progress,
-                stage="level2a_audio",
-                progress=0.45,
-                eta_seconds=int(delay) + 12,
-                message=(
-                    f"ChefIA está con alta demanda. Reintentando análisis de audio "
-                    f"({retry_num}/{len(RETRY_BACKOFF_SECONDS)}) en {int(delay)} s..."
-                ),
-            ),
         )
         if _is_valid_recipe_extraction(audio_extraction):
             # Strict early return: never download video if Level 2A audio succeeded.
@@ -543,16 +480,6 @@ def extract_recipe_tiered(
         model_name=model_name,
         media=video_media,
         prompt=_build_video_prompt(metadata),
-        on_retry=lambda retry_num, delay: _emit_progress(
-            on_progress,
-            stage="level2b_video",
-            progress=0.7,
-            eta_seconds=int(delay) + 18,
-            message=(
-                f"ChefIA está con alta demanda. Reintentando análisis visual "
-                f"({retry_num}/{len(RETRY_BACKOFF_SECONDS)}) en {int(delay)} s..."
-            ),
-        ),
     )
     if _is_valid_recipe_extraction(video_extraction):
         return _build_recipe_schema_from_extraction(metadata, video_extraction)
