@@ -1,10 +1,13 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/models/models.dart';
 import '../../core/providers/recipes_provider.dart';
 import '../../core/providers/settings_provider.dart';
+import '../../core/utils/recipe_share_formatter.dart';
 import '../../core/widgets/platform_badge.dart';
 import '../../core/widgets/recipe_image.dart';
 import '../importer/data/recipe_import_service.dart';
@@ -109,6 +112,42 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             content: Text(
               'No pudimos traducir la receta en este momento. Inténtalo de nuevo.',
             ),
+          ),
+        );
+    }
+  }
+
+  Future<void> _shareRecipe({
+    required Recipe recipe,
+    required int activeServings,
+    required MeasurementUnit activeUnit,
+  }) async {
+    final converter = ref.read(unitConverterProvider);
+    final shareText = formatRecipeForSharing(
+      recipe: recipe,
+      servings: activeServings,
+      unit: activeUnit,
+      converter: converter,
+    );
+
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: shareText,
+          subject: recipe.title,
+        ),
+      );
+    } on MissingPluginException {
+      if (!mounted) return;
+      await Clipboard.setData(ClipboardData(text: shareText));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.fixed,
+            duration: Duration(seconds: 2),
+            content: Text('Receta copiada al portapapeles para compartir.'),
           ),
         );
     }
@@ -241,13 +280,15 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     void toggleSave() {
       ref.read(savedRecipeIdsProvider.notifier).toggleRecipe(recipe);
       ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
+        ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
+            behavior: SnackBarBehavior.fixed,
+            duration: const Duration(seconds: 2),
             content: Text(
               isSaved
-                  ? 'Receta quitada de Mis Recetas'
-                  : 'Receta guardada en Mis Recetas',
+                  ? 'Receta quitada de Mis recetas.'
+                  : 'Receta guardada en Mis recetas.',
             ),
           ),
         );
@@ -273,11 +314,23 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             ),
             actions: [
               Padding(
+                padding: const EdgeInsets.only(right: 4, top: 8, bottom: 8),
+                child: _CircleHeaderButton(
+                  tooltip: 'Compartir receta',
+                  icon: Icons.share_rounded,
+                  onPressed: () => _shareRecipe(
+                    recipe: recipe,
+                    activeServings: activeServings,
+                    activeUnit: activeUnit,
+                  ),
+                ),
+              ),
+              Padding(
                 padding: const EdgeInsets.only(right: 12, top: 8, bottom: 8),
                 child: _CircleHeaderButton(
                   tooltip: isSaved
-                      ? 'Quitar de Mis Recetas'
-                      : 'Guardar en Mis Recetas',
+                      ? 'Quitar de Mis recetas'
+                      : 'Guardar en Mis recetas',
                   icon: isSaved
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_border_rounded,

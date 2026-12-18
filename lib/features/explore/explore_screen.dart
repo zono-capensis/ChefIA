@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/mock_recipes.dart';
+import '../../core/models/models.dart';
 import '../../core/providers/recipes_provider.dart';
 import '../../core/widgets/recipe_card.dart';
 import '../pantry/pantry_provider.dart';
@@ -42,8 +43,29 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     ref.read(exploreRemoteProvider.notifier).fetchNow();
   }
 
-  void _openPantry() {
-    context.go('/pantry');
+  Future<void> _generateWithAi(String query) async {
+    final generated = await ref
+        .read(exploreRemoteProvider.notifier)
+        .generateRecipeForQuery(query);
+    if (!mounted || generated == null) return;
+    context.push('/recipe/${generated.id}');
+  }
+
+  void _toggleSaveWithFeedback(Recipe recipe, bool wasSaved) {
+    ref.read(savedRecipeIdsProvider.notifier).toggleRecipe(recipe);
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.fixed,
+          duration: const Duration(seconds: 2),
+          content: Text(
+            wasSaved
+                ? 'Quitaste "${recipe.title}" de Mis recetas.'
+                : '"${recipe.title}" guardada en Mis recetas.',
+          ),
+        ),
+      );
   }
 
   Widget _buildRecipeSliver({
@@ -80,11 +102,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     '/recipe/${recipe.id}',
                     extra: heroTag,
                   ),
-                  onToggleSave: () {
-                    ref
-                        .read(savedRecipeIdsProvider.notifier)
-                        .toggleRecipe(recipe);
-                  },
+                  onToggleSave: () => _toggleSaveWithFeedback(recipe, isSaved),
                 );
               },
             );
@@ -112,11 +130,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   '/recipe/${recipe.id}',
                   extra: heroTag,
                 ),
-                onToggleSave: () {
-                  ref
-                      .read(savedRecipeIdsProvider.notifier)
-                      .toggleRecipe(recipe);
-                },
+                onToggleSave: () => _toggleSaveWithFeedback(recipe, isSaved),
               );
             },
           );
@@ -219,7 +233,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         ? colorScheme.secondary.withValues(alpha: 0.4)
                         : colorScheme.outlineVariant,
                   ),
-                  onPressed: _openPantry,
+                  onPressed: () => context.go('/pantry'),
                 ),
               ),
             ],
@@ -362,13 +376,49 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Prueba con otro ingrediente o vuelve a explorar todas las categorías.',
+                        filter.query.trim().length >= 2
+                            ? 'No encontramos resultados en línea para "${filter.query.trim()}". Puedes crearla al instante con ChefIA.'
+                            : 'Prueba con otro ingrediente o vuelve a explorar todas las categorías.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      if (remoteState.generateError != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          remoteState.generateError!,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.error,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
+                      if (filter.query.trim().length >= 2) ...[
+                        FilledButton.icon(
+                          onPressed: remoteState.isGeneratingAi
+                              ? null
+                              : () => _generateWithAi(filter.query.trim()),
+                          icon: remoteState.isGeneratingAi
+                              ? SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: colorScheme.onPrimary,
+                                  ),
+                                )
+                              : const Icon(Icons.auto_awesome_rounded),
+                          label: Text(
+                            remoteState.isGeneratingAi
+                                ? 'Generando receta con ChefIA...'
+                                : 'Generar receta con ChefIA para "${filter.query.trim()}"',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       FilledButton.tonalIcon(
                         onPressed: _clearFilters,
                         icon: const Icon(Icons.refresh_rounded),

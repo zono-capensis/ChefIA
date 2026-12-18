@@ -116,19 +116,13 @@ class SavedRecipesScreen extends ConsumerWidget {
                   onToggleSave: () {
                     ref.read(savedRecipeIdsProvider.notifier).toggle(recipe.id);
                     ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
+                      ..clearSnackBars()
                       ..showSnackBar(
                         SnackBar(
+                          behavior: SnackBarBehavior.fixed,
+                          duration: const Duration(seconds: 2),
                           content: Text(
-                            'Quitaste "${recipe.title}" de Mis Recetas',
-                          ),
-                          action: SnackBarAction(
-                            label: 'Deshacer',
-                            onPressed: () {
-                              ref
-                                  .read(savedRecipeIdsProvider.notifier)
-                                  .save(recipe.id);
-                            },
+                            'Quitaste "${recipe.title}" de Mis recetas.',
                           ),
                         ),
                       );

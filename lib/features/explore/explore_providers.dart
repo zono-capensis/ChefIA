@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/models.dart';
 import '../../core/providers/recipes_provider.dart';
+import '../../core/providers/settings_provider.dart';
 import '../../core/utils/text_normalizer.dart';
+import '../importer/data/recipe_import_service.dart';
+import '../importer/importer_providers.dart';
 import '../pantry/pantry_provider.dart';
 import 'data/recipe_api_mapper.dart';
 import 'data/recipe_search_repository.dart';
@@ -83,7 +86,7 @@ final exploreShuffleSeedProvider =
       ExploreShuffleSeedNotifier.new,
     );
 
-/// Async UI state for remote recipe discovery and debounced search.
+/// Async UI state for remote recipe discovery, debounced search, and ChefIA AI generation fallback.
 class ExploreRemoteState {
   const ExploreRemoteState({
     this.recipes = const [],
@@ -91,6 +94,8 @@ class ExploreRemoteState {
     this.errorMessage,
     this.isNetworkError = false,
     this.hasFetchedOnce = false,
+    this.isGeneratingAi = false,
+    this.generateError,
   });
 
   final List<Recipe> recipes;
@@ -98,6 +103,8 @@ class ExploreRemoteState {
   final String? errorMessage;
   final bool isNetworkError;
   final bool hasFetchedOnce;
+  final bool isGeneratingAi;
+  final String? generateError;
 
   ExploreRemoteState copyWith({
     List<Recipe>? recipes,
@@ -106,6 +113,9 @@ class ExploreRemoteState {
     bool clearError = false,
     bool? isNetworkError,
     bool? hasFetchedOnce,
+    bool? isGeneratingAi,
+    String? generateError,
+    bool clearGenerateError = false,
   }) {
     return ExploreRemoteState(
       recipes: recipes ?? this.recipes,
@@ -113,6 +123,10 @@ class ExploreRemoteState {
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       isNetworkError: isNetworkError ?? this.isNetworkError,
       hasFetchedOnce: hasFetchedOnce ?? this.hasFetchedOnce,
+      isGeneratingAi: isGeneratingAi ?? this.isGeneratingAi,
+      generateError: clearGenerateError
+          ? null
+          : (generateError ?? this.generateError),
     );
   }
 }
@@ -162,6 +176,7 @@ class ExploreRemoteNotifier extends Notifier<ExploreRemoteState> {
     state = state.copyWith(
       isLoading: true,
       clearError: true,
+      clearGenerateError: true,
       isNetworkError: false,
     );
 
@@ -206,6 +221,57 @@ class ExploreRemoteNotifier extends Notifier<ExploreRemoteState> {
         isNetworkError: true,
         hasFetchedOnce: true,
       );
+    }
+  }
+
+  /// Generates a complete Spanish recipe via ChefIA backend (`POST /generate`)
+  /// when external recipe APIs return no matches for a dish or ingredient.
+  Future<Recipe?> generateRecipeForQuery(String rawQuery) async {
+    final trimmed = rawQuery.trim();
+    if (trimmed.length < 2 || state.isGeneratingAi || _disposed) return null;
+
+    state = state.copyWith(
+      isGeneratingAi: true,
+      clearGenerateError: true,
+    );
+
+    final baseUrl = ref.read(settingsProvider).importApiBaseUrl;
+    final pantryItems = ref.read(pantryProvider);
+    final importService = ref.read(recipeImportServiceProvider);
+
+    try {
+      final generated = await importService.generateRecipe(
+        baseUrl: baseUrl,
+        query: trimmed,
+        pantryIngredients: pantryItems,
+      );
+      if (_disposed) return null;
+
+      ref.read(remoteRecipesCacheProvider.notifier).putAll([generated]);
+      final withoutDup = state.recipes
+          .where((item) => item.id != generated.id)
+          .toList();
+      state = state.copyWith(
+        recipes: List<Recipe>.unmodifiable([generated, ...withoutDup]),
+        isGeneratingAi: false,
+        clearGenerateError: true,
+      );
+      return generated;
+    } on RecipeImportException catch (error) {
+      if (_disposed) return null;
+      state = state.copyWith(
+        isGeneratingAi: false,
+        generateError: error.message,
+      );
+      return null;
+    } catch (_) {
+      if (_disposed) return null;
+      state = state.copyWith(
+        isGeneratingAi: false,
+        generateError:
+            'No pudimos generar la receta con ChefIA en este momento. Verifica tu servidor en Ajustes.',
+      );
+      return null;
     }
   }
 }

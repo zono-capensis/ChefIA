@@ -29,7 +29,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/explore',
                 name: 'explore',
-                builder: (context, state) => const ExploreScreen(),
+                builder: (context, state) =>
+                    const ScaffoldMessenger(child: ExploreScreen()),
               ),
             ],
           ),
@@ -38,7 +39,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/import',
                 name: 'import',
-                builder: (context, state) => const ImporterScreen(),
+                builder: (context, state) =>
+                    const ScaffoldMessenger(child: ImporterScreen()),
               ),
             ],
           ),
@@ -47,7 +49,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/saved',
                 name: 'saved',
-                builder: (context, state) => const SavedRecipesScreen(),
+                builder: (context, state) =>
+                    const ScaffoldMessenger(child: SavedRecipesScreen()),
               ),
             ],
           ),
@@ -56,7 +59,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/pantry',
                 name: 'pantry',
-                builder: (context, state) => const PantryScreen(),
+                builder: (context, state) =>
+                    const ScaffoldMessenger(child: PantryScreen()),
               ),
             ],
           ),
@@ -65,7 +69,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/settings',
                 name: 'settings',
-                builder: (context, state) => const SettingsScreen(),
+                builder: (context, state) =>
+                    const ScaffoldMessenger(child: SettingsScreen()),
               ),
             ],
           ),
@@ -78,14 +83,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
           final heroTag = state.extra is String ? state.extra as String : null;
-          return RecipeDetailScreen(recipeId: id, heroTag: heroTag);
+          return ScaffoldMessenger(
+            child: RecipeDetailScreen(recipeId: id, heroTag: heroTag),
+          );
         },
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
         path: '/shopping-list',
         name: 'shopping-list',
-        builder: (context, state) => const ShoppingListScreen(),
+        builder: (context, state) =>
+            const ScaffoldMessenger(child: ShoppingListScreen()),
       ),
     ],
   );

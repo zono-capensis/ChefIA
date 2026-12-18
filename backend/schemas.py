@@ -40,6 +40,27 @@ class ExtractRequest(BaseModel):
         return cleaned
 
 
+class GenerateRequest(BaseModel):
+    query: str = Field(
+        ...,
+        min_length=2,
+        max_length=120,
+        description="Nombre del plato o ingrediente deseado (ej. 'ajiaco', 'salchicha').",
+    )
+    pantryIngredients: list[str] = Field(
+        default_factory=list,
+        description="Ingredientes opcionales que el usuario ya tiene en Mi despensa.",
+    )
+
+    @field_validator("query")
+    @classmethod
+    def strip_query(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Escribe al menos 2 caracteres para generar una receta.")
+        return cleaned
+
+
 class IngredientSchema(BaseModel):
     name: str = Field(..., min_length=1, description="Nombre del ingrediente en español.")
     amount: float = Field(..., ge=0, description="Cantidad en unidad casera (tazas, cdas, unidades).")

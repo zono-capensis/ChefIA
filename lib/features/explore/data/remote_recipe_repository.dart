@@ -232,19 +232,45 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
   }) async {
     final trimmedQuery = query?.trim() ?? '';
 
-    // 1. Direct text search (with automatic Spanish -> English translation fallback).
+    // 1. Direct text search (with automatic ES -> EN translation + ingredient fallback).
     if (trimmedQuery.isNotEmpty) {
-      final directMeals = await _fetchTheMealDbBySearchTerm(trimmedQuery);
-      if (directMeals.isNotEmpty) {
-        return directMeals;
+      final translated = _mapper.translateToEnglishTerm(trimmedQuery);
+      final searchOrder = <String>[
+        if (translated != null &&
+            translated.toLowerCase() != trimmedQuery.toLowerCase())
+          translated,
+        trimmedQuery,
+      ];
+
+      final collected = <Recipe>[];
+      final seenIds = <String>{};
+
+      for (final term in searchOrder) {
+        final byName = await _fetchTheMealDbBySearchTerm(term);
+        for (final recipe in byName) {
+          if (seenIds.add(recipe.id)) {
+            collected.add(recipe);
+          }
+        }
+        if (collected.length >= 6) break;
       }
 
-      final translated = _mapper.translateToEnglishTerm(trimmedQuery);
-      if (translated != null &&
-          translated.toLowerCase() != trimmedQuery.toLowerCase()) {
-        return _fetchTheMealDbBySearchTerm(translated);
+      // If title search returned few results (e.g. searching "salchicha" -> "sausage"),
+      // also query TheMealDB ingredient filter `filter.php?i=...`.
+      if (collected.length < 4) {
+        final ingredientTerm = translated ?? trimmedQuery;
+        final byIngredient = await _fetchTheMealDbByIngredient(
+          ingredientTerm,
+          limit: 6,
+        );
+        for (final recipe in byIngredient) {
+          if (seenIds.add(recipe.id)) {
+            collected.add(recipe);
+          }
+        }
       }
-      return const [];
+
+      return collected;
     }
 
     // 2. Category browse via TheMealDB filter.php?c=...
@@ -265,28 +291,35 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
       return _hydrateTheMealDbIds(ids);
     }
 
-    // 3. Pantry ingredient search via TheMealDB filter.php?i=...
+    // 3. Pantry ingredient search via TheMealDB filter.php?i=... + search.php?s=... fallback
     if (pantryIngredients != null && pantryIngredients.isNotEmpty) {
-      final candidateIds = <String>[];
-      for (final raw in pantryIngredients.take(2)) {
+      final collected = <Recipe>[];
+      final seenIds = <String>{};
+
+      for (final raw in pantryIngredients.take(3)) {
         final english = _mapper.translateToEnglishTerm(raw) ?? raw;
-        final response = await _dio.get<Map<String, dynamic>>(
-          '$_theMealDbBaseUrl/filter.php',
-          queryParameters: {'i': english},
+        final byIngredient = await _fetchTheMealDbByIngredient(
+          english,
+          limit: 4,
         );
-        final summaries = response.data?['meals'] as List<dynamic>? ?? const [];
-        for (final meal in summaries.whereType<Map<String, dynamic>>()) {
-          final id = meal['idMeal']?.toString() ?? '';
-          if (id.isNotEmpty && !candidateIds.contains(id)) {
-            candidateIds.add(id);
+        for (final recipe in byIngredient) {
+          if (seenIds.add(recipe.id)) {
+            collected.add(recipe);
           }
-          if (candidateIds.length >= 6) break;
         }
-        if (candidateIds.length >= 6) break;
+        if (collected.length < 4) {
+          final byName = await _fetchTheMealDbBySearchTerm(english);
+          for (final recipe in byName.take(3)) {
+            if (seenIds.add(recipe.id)) {
+              collected.add(recipe);
+            }
+          }
+        }
+        if (collected.length >= 8) break;
       }
 
-      if (candidateIds.isNotEmpty) {
-        return _hydrateTheMealDbIds(candidateIds);
+      if (collected.isNotEmpty) {
+        return collected;
       }
     }
 
@@ -306,6 +339,24 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
         .whereType<Recipe>()
         .take(12)
         .toList();
+  }
+
+  Future<List<Recipe>> _fetchTheMealDbByIngredient(
+    String ingredient, {
+    int limit = 6,
+  }) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '$_theMealDbBaseUrl/filter.php',
+      queryParameters: {'i': ingredient},
+    );
+    final summaries = response.data?['meals'] as List<dynamic>? ?? const [];
+    final ids = summaries
+        .whereType<Map<String, dynamic>>()
+        .map((m) => m['idMeal']?.toString() ?? '')
+        .where((id) => id.isNotEmpty)
+        .take(limit)
+        .toList();
+    return _hydrateTheMealDbIds(ids);
   }
 
   Future<List<Recipe>> _hydrateTheMealDbIds(List<String> ids) async {

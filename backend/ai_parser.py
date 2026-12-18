@@ -17,9 +17,11 @@ from schemas import (
     GeminiRecipeTranslation,
     IngredientSchema,
     RecipeSchema,
+    SourcePlatform,
 )
 
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GENERATE_MODEL = "gemini-3.5-flash-lite"
 RETRY_BACKOFF_SECONDS: tuple[float, ...] = (1.0, 2.0, 4.0)
 
 _SYSTEM_INSTRUCTION = """
@@ -59,6 +61,24 @@ Reglas estrictas de traducción:
 4. Usa términos culinarios naturales en español (ej. "pechuga de pollo", "diente de ajo",
    "aceite de oliva virgen extra", "saltear", "hornear").
 5. Elige una categoría válida entre: "Desayunos", "Almuerzos", "Cenas", "Saludable" o "Postres".
+""".strip()
+
+_GENERATE_SYSTEM_INSTRUCTION = """
+Eres ChefIA, un chef profesional experto en cocina latinoamericana e internacional.
+
+Reglas estrictas para generar recetas:
+1. Redacta SIEMPRE en español natural, claro y auténtico.
+2. Si la solicitud NO tiene sentido como comida o receta (por ejemplo texto sin sentido), responde
+   con isRecipe=false y explica brevemente por qué en "reason".
+3. Crea una receta real, práctica y deliciosa para la búsqueda solicitada (respetando recetas
+   tradicionales como el ajiaco santafereño, bandeja paisa, arepas, etc., o creando un plato
+   sabroso si el usuario buscó un ingrediente como "salchicha").
+4. Cada ingrediente debe incluir medidas caseras ("amount", "unit" en español: taza, tazas, cda,
+   cdas, cdta, cdtas, unidad, unidades, pizca) Y su equivalente exacto o realista en
+   "metricAmount" y "metricUnit" (estrictamente "g" o "ml").
+5. Incluye pasos numerados mentalmente pero sin prefijos repetidos en "instructions" (mínimo 4 pasos claros).
+6. Estima "nutrition" realista por porción (calories, proteinG, carbsG, fatG, fiberG, sugarG, sodiumMg).
+7. Elige exactamente una categoría: "Desayunos", "Almuerzos", "Cenas", "Saludable" o "Postres".
 """.strip()
 
 _T = TypeVar("_T", bound=BaseModel)
@@ -275,6 +295,87 @@ def translate_recipe_with_gemini(recipe: RecipeSchema) -> RecipeSchema:
             "ingredients": translated_ingredients,
             "instructions": translated_instructions,
         }
+    )
+
+
+def generate_recipe_with_gemini(
+    query: str,
+    pantry_ingredients: list[str] | None = None,
+) -> RecipeSchema:
+    """Generates an authentic Spanish Recipe from a search query using `gemini-3.5-flash-lite`."""
+    api_key, _ = _get_api_key_and_model()
+    model_name = (
+        os.getenv("GEMINI_GENERATE_MODEL", DEFAULT_GENERATE_MODEL).strip()
+        or DEFAULT_GENERATE_MODEL
+    )
+    client = genai.Client(api_key=api_key)
+
+    pantry_note = ""
+    if pantry_ingredients:
+        cleaned_pantry = [item.strip() for item in pantry_ingredients if item.strip()]
+        if cleaned_pantry:
+            pantry_note = (
+                "\nIngredientes que el usuario ya tiene en Mi despensa "
+                f"(úsalos cuando encajen naturalmente): {', '.join(cleaned_pantry[:15])}."
+            )
+
+    prompt = (
+        f"Genera una receta completa y auténtica en español para la búsqueda: \"{query.strip()}\"."
+        f"{pantry_note}\n"
+        "Devuelve estrictamente el esquema JSON solicitado con ingredientes en tazas/cdas y g/ml, "
+        "pasos claros y tabla nutricional por porción."
+    )
+
+    response = _generate_with_retries(
+        client=client,
+        model_name=model_name,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=_GENERATE_SYSTEM_INSTRUCTION,
+            response_mime_type="application/json",
+            response_schema=GeminiRecipeExtraction,
+            temperature=0.35,
+        ),
+    )
+
+    extraction = _parse_structured_response(response, GeminiRecipeExtraction)
+
+    if not extraction.isRecipe:
+        reason = (extraction.reason or "").strip()
+        raise NotARecipeError(
+            reason
+            or f'No pudimos generar una receta válida para "{query}". Prueba con otro plato o ingrediente.'
+        )
+
+    if (
+        not extraction.title.strip()
+        or not extraction.ingredients
+        or not extraction.instructions
+    ):
+        raise NotARecipeError(
+            "La receta generada no incluyó suficientes ingredientes o pasos."
+        )
+
+    slug = re.sub(r"[^a-z0-9]+", "_", query.strip().lower()).strip("_")[:28] or "receta"
+    recipe_id = f"ai_{slug}_{uuid.uuid4().hex[:6]}"
+
+    return RecipeSchema(
+        id=recipe_id,
+        title=extraction.title.strip(),
+        description=extraction.description.strip()
+        or f"Receta generada con ChefIA para {query.strip()}.",
+        imageUrl="",
+        sourceUrl="",
+        sourcePlatform=SourcePlatform.api,
+        servings=extraction.servings,
+        prepTimeMinutes=extraction.prepTimeMinutes,
+        cookTimeMinutes=extraction.cookTimeMinutes,
+        category=extraction.category,
+        ingredients=extraction.ingredients,
+        instructions=[
+            step.strip() for step in extraction.instructions if step.strip()
+        ],
+        nutrition=extraction.nutrition,
     )
 
 

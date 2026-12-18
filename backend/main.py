@@ -12,6 +12,7 @@ from ai_parser import (
     AIServiceBusyError,
     MissingApiKeyError,
     NotARecipeError,
+    generate_recipe_with_gemini,
     parse_recipe_with_gemini,
     translate_recipe_with_gemini,
 )
@@ -21,7 +22,7 @@ from extractor import (
     detect_platform,
     extract_video_content,
 )
-from schemas import ExtractRequest, HealthResponse, RecipeSchema
+from schemas import ExtractRequest, GenerateRequest, HealthResponse, RecipeSchema
 
 # Load backend/.env if present without overriding real environment variables.
 load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
@@ -121,6 +122,42 @@ async def translate_recipe(recipe: RecipeSchema) -> RecipeSchema:
     """Recibe una receta completa en JSON y la devuelve traducida naturalmente al español."""
     try:
         return await asyncio.to_thread(translate_recipe_with_gemini, recipe)
+    except MissingApiKeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(exc),
+        ) from exc
+    except AIServiceBusyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except AIParserError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc
+
+
+@app.post(
+    "/generate",
+    response_model=RecipeSchema,
+    tags=["Recetas"],
+    summary="Generar una receta estructurada en español con Gemini a partir de una búsqueda",
+)
+async def generate_recipe(payload: GenerateRequest) -> RecipeSchema:
+    """Genera una receta en español (ingredientes en tazas y g/ml, pasos y nutrición) usando gemini-3.5-flash-lite."""
+    try:
+        return await asyncio.to_thread(
+            generate_recipe_with_gemini,
+            payload.query,
+            payload.pantryIngredients,
+        )
+    except NotARecipeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
     except MissingApiKeyError as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

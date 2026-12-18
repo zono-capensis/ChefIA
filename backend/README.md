@@ -71,3 +71,13 @@ curl -X POST http://localhost:8000/translate \
   -H "Content-Type: application/json" \
   -d @receta.json
 ```
+
+### `POST /generate`
+
+Genera una receta estructurada en español usando `gemini-3.5-flash-lite` cuando una búsqueda (ej. `"ajiaco"` o `"salchicha"`) no arroja resultados en APIs externas:
+
+```bash
+curl -X POST http://localhost:8000/generate \
+  -H "Content-Type: application/json" \
+  -d '{"query": "ajiaco", "pantryIngredients": ["pollo", "papa"]}'
+```

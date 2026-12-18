@@ -117,6 +117,50 @@ class RecipeImportService {
     }
   }
 
+  /// Generates a complete Spanish [Recipe] via `POST {baseUrl}/generate` (Gemini fallback)
+  /// when external recipe APIs return no results for a query like "ajiaco" or "salchicha".
+  Future<Recipe> generateRecipe({
+    required String baseUrl,
+    required String query,
+    List<String> pantryIngredients = const [],
+  }) async {
+    final normalizedBaseUrl = ApiConfig.normalizeBaseUrl(baseUrl);
+    final endpoint = '$normalizedBaseUrl/generate';
+
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        endpoint,
+        data: {
+          'query': query.trim(),
+          'pantryIngredients': pantryIngredients,
+        },
+      );
+
+      final data = response.data;
+      if (data == null || data.isEmpty) {
+        throw const RecipeImportException(
+          'El servidor respondió sin datos de receta. Inténtalo nuevamente.',
+        );
+      }
+
+      final generated = Recipe.fromJson(data);
+      if (generated.id.isEmpty || generated.title.isEmpty) {
+        throw const RecipeImportException(
+          'No pudimos leer la receta generada por ChefIA.',
+        );
+      }
+      return generated;
+    } on RecipeImportException {
+      rethrow;
+    } on DioException catch (error) {
+      throw _mapDioError(error, normalizedBaseUrl);
+    } catch (_) {
+      throw const RecipeImportException(
+        'Ocurrió un error inesperado al generar la receta. Inténtalo nuevamente.',
+      );
+    }
+  }
+
   /// Checks `GET {baseUrl}/health` to verify backend reachability from Settings.
   Future<bool> checkHealth(String baseUrl) async {
     final normalizedBaseUrl = ApiConfig.normalizeBaseUrl(baseUrl);
