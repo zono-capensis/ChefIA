@@ -1,11 +1,15 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Displays a recipe network image with a warm culinary placeholder and fallback.
+import '../utils/text_normalizer.dart';
+
+/// Displays a recipe network image with a warm culinary placeholder and
+/// a styled gradient + category emoji fallback when no image is available.
 class RecipeImage extends StatelessWidget {
   const RecipeImage({
     super.key,
     required this.imageUrl,
+    this.category,
     this.fit = BoxFit.cover,
     this.width,
     this.height,
@@ -13,15 +17,31 @@ class RecipeImage extends StatelessWidget {
   });
 
   final String imageUrl;
+  final String? category;
   final BoxFit fit;
   final double? width;
   final double? height;
   final BorderRadius? borderRadius;
 
+  /// Maps ChefIA recipe categories to an expressive culinary emoji fallback.
+  static String emojiForCategory(String? category) {
+    final norm = TextNormalizer.normalize(category ?? '');
+    return switch (norm) {
+      'desayuno' || 'desayunos' => '🍳',
+      'dulce' || 'postres' || 'postre' => '🍰',
+      'saludable' => '🥗',
+      _ => '🍲',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final child = imageUrl.trim().isEmpty
-        ? _ImageFallback(width: width, height: height)
+        ? _ImageFallback(
+            width: width,
+            height: height,
+            category: category,
+          )
         : CachedNetworkImage(
             imageUrl: imageUrl,
             width: width,
@@ -35,6 +55,7 @@ class RecipeImage extends StatelessWidget {
             errorWidget: (context, url, error) => _ImageFallback(
               width: width,
               height: height,
+              category: category,
             ),
           );
 
@@ -82,14 +103,21 @@ class _ImagePlaceholder extends StatelessWidget {
 }
 
 class _ImageFallback extends StatelessWidget {
-  const _ImageFallback({this.width, this.height});
+  const _ImageFallback({
+    this.width,
+    this.height,
+    this.category,
+  });
 
   final double? width;
   final double? height;
+  final String? category;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final emoji = RecipeImage.emojiForCategory(category);
+
     return Container(
       width: width,
       height: height,
@@ -104,10 +132,18 @@ class _ImageFallback extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: Icon(
-          Icons.restaurant_menu_rounded,
-          size: 40,
-          color: colorScheme.onPrimaryContainer.withValues(alpha: 0.75),
+        child: Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            color: colorScheme.surface.withValues(alpha: 0.32),
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            emoji,
+            style: const TextStyle(fontSize: 36),
+          ),
         ),
       ),
     );

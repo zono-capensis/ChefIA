@@ -99,6 +99,14 @@ class RecipeSchema(BaseModel):
     title: str = Field(..., min_length=1)
     description: str = Field(..., min_length=1)
     imageUrl: str = Field(default="")
+    imageAuthor: str | None = Field(
+        default=None,
+        description="Nombre del fotógrafo de Unsplash para atribución obligatoria.",
+    )
+    imageAuthorUrl: str | None = Field(
+        default=None,
+        description="Enlace al perfil del fotógrafo en Unsplash con UTM de ChefIA.",
+    )
     sourceUrl: str = Field(default="")
     sourcePlatform: SourcePlatform
     servings: int = Field(..., ge=1, le=24)
@@ -138,6 +146,10 @@ class GeminiRecipeExtraction(BaseModel):
     description: str = Field(
         default="",
         description="Descripción breve y apetitosa de la receta en español (1-2 frases).",
+    )
+    imageQuery: str | None = Field(
+        default=None,
+        description="Consulta breve en inglés para buscar una foto real del plato en Unsplash (ej. 'colombian chicken potato soup food').",
     )
     servings: int = Field(default=2, ge=1, le=24)
     prepTimeMinutes: int = Field(default=10, ge=0)

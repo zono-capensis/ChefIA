@@ -43,10 +43,16 @@ class RecipeCard extends StatelessWidget {
                   if (heroTag != null)
                     Hero(
                       tag: heroTag!,
-                      child: RecipeImage(imageUrl: recipe.imageUrl),
+                      child: RecipeImage(
+                        imageUrl: recipe.imageUrl,
+                        category: recipe.category,
+                      ),
                     )
                   else
-                    RecipeImage(imageUrl: recipe.imageUrl),
+                    RecipeImage(
+                      imageUrl: recipe.imageUrl,
+                      category: recipe.category,
+                    ),
                   Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(

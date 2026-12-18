@@ -734,7 +734,10 @@ class _EditableRecipePreviewCardState
           ),
           AspectRatio(
             aspectRatio: 16 / 9,
-            child: RecipeImage(imageUrl: recipe.imageUrl),
+            child: RecipeImage(
+              imageUrl: recipe.imageUrl,
+              category: recipe.category,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(16),

@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models/models.dart';
 import '../../core/providers/recipes_provider.dart';
 import '../../core/providers/settings_provider.dart';
+import '../../core/utils/macrolab_link_builder.dart';
 import '../../core/utils/recipe_share_formatter.dart';
 import '../../core/widgets/platform_badge.dart';
 import '../../core/widgets/recipe_image.dart';
@@ -271,6 +273,58 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     context.go('/explore');
   }
 
+  static const String _unsplashReferralHome =
+      'https://unsplash.com/?utm_source=ChefIA&utm_medium=referral';
+
+  Future<void> _openExternalUrl(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // Ignore gracefully if no browser is available in test environments.
+    }
+  }
+
+  Future<void> _registerInMacroLab({
+    required Recipe recipe,
+    required NutritionInfo displayedNutrition,
+    required bool isPer100g,
+    required int activeServings,
+  }) async {
+    final converter = ref.read(unitConverterProvider);
+    final uri = buildMacroLabDeepLinkUri(
+      recipe: recipe,
+      displayedNutrition: displayedNutrition,
+      isPer100g: isPer100g,
+      activeServings: activeServings,
+      converter: converter,
+    );
+
+    var launched = false;
+    try {
+      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      launched = false;
+    } on MissingPluginException {
+      launched = false;
+    } catch (_) {
+      launched = false;
+    }
+
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.fixed,
+            duration: Duration(seconds: 2),
+            content: Text('MacroLab no está instalada en este dispositivo'),
+          ),
+        );
+    }
+  }
+
   Future<void> _shareRecipe({
     required Recipe recipe,
     required int activeServings,
@@ -510,10 +564,16 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   if (widget.heroTag != null)
                     Hero(
                       tag: widget.heroTag!,
-                      child: RecipeImage(imageUrl: recipe.imageUrl),
+                      child: RecipeImage(
+                        imageUrl: recipe.imageUrl,
+                        category: recipe.category,
+                      ),
                     )
                   else
-                    RecipeImage(imageUrl: recipe.imageUrl),
+                    RecipeImage(
+                      imageUrl: recipe.imageUrl,
+                      category: recipe.category,
+                    ),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -556,10 +616,22 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 36),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (recipe.imageAuthor != null &&
+                      recipe.imageAuthor!.isNotEmpty) ...[
+                    _UnsplashAttributionLine(
+                      authorName: recipe.imageAuthor!,
+                      onTapAuthor: () => _openExternalUrl(
+                        recipe.imageAuthorUrl ?? _unsplashReferralHome,
+                      ),
+                      onTapUnsplash: () =>
+                          _openExternalUrl(_unsplashReferralHome),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   Text(
                     recipe.title,
                     style: theme.textTheme.headlineSmall?.copyWith(
@@ -1206,12 +1278,74 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   ],
                   const SizedBox(height: 12),
                   _NutritionTableCard(nutrition: displayedNutrition),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.tonalIcon(
+                      onPressed: () => _registerInMacroLab(
+                        recipe: recipe,
+                        displayedNutrition: displayedNutrition,
+                        isPer100g: _nutritionBasis == _NutritionBasis.per100g,
+                        activeServings: activeServings,
+                      ),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                      label: const Text('Registrar en MacroLab'),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _UnsplashAttributionLine extends StatelessWidget {
+  const _UnsplashAttributionLine({
+    required this.authorName,
+    required this.onTapAuthor,
+    required this.onTapUnsplash,
+  });
+
+  final String authorName;
+  final VoidCallback onTapAuthor;
+  final VoidCallback onTapUnsplash;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final mutedStyle = theme.textTheme.labelSmall?.copyWith(
+      color: colorScheme.onSurfaceVariant,
+    );
+    final linkStyle = theme.textTheme.labelSmall?.copyWith(
+      color: colorScheme.primary,
+      fontWeight: FontWeight.w600,
+      decoration: TextDecoration.underline,
+    );
+
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Icon(
+          Icons.photo_camera_outlined,
+          size: 13,
+          color: colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 5),
+        Text('Foto por ', style: mutedStyle),
+        InkWell(
+          onTap: onTapAuthor,
+          child: Text(authorName, style: linkStyle),
+        ),
+        Text(' en ', style: mutedStyle),
+        InkWell(
+          onTap: onTapUnsplash,
+          child: Text('Unsplash', style: linkStyle),
+        ),
+      ],
     );
   }
 }

@@ -85,3 +85,13 @@ curl -X POST http://localhost:8000/generate \
 ### `POST /adapt`
 
 Evalúa si una receta puede adaptarse culinariamente a una dieta (`keto`, `sin_azucar`, `vegetariana`, `vegana`, `alta_proteina`), devolviendo `feasible: true` con la receta adaptada, nutrición recalculada y `adaptationNote`, o `feasible: false` con un mensaje claro. Incluye caché persistente en `backend/cache/adapted_recipes.json`.
+
+### Imágenes de Unsplash
+
+Configura `UNSPLASH_ACCESS_KEY` en `backend/.env` para que `POST /generate` adjunte automáticamente fotos reales (`urls.regular`, ping a `download_location` y atribución con UTM) con caché local en `backend/cache/unsplash_cache.json`.
+
+Para poblar progresivamente el catálogo semilla por tandas (respetando el límite Demo de 50/hora):
+
+```bash
+python scripts/populate_unsplash_images.py --limit 40 --delay 1.2
+```

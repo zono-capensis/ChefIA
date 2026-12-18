@@ -22,6 +22,7 @@ from schemas import (
     RecipeSchema,
     SourcePlatform,
 )
+from services.unsplash import fetch_unsplash_photo
 
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 DEFAULT_GENERATE_MODEL = "gemini-3.5-flash-lite"
@@ -81,7 +82,8 @@ Reglas estrictas para generar recetas:
    "metricAmount" y "metricUnit" (estrictamente "g" o "ml").
 5. Incluye pasos numerados mentalmente pero sin prefijos repetidos en "instructions" (mínimo 4 pasos claros).
 6. Estima "nutrition" realista por porción (calories, proteinG, carbsG, fatG, fiberG, sugarG, sodiumMg).
-7. Elige exactamente una categoría: "Desayunos", "Almuerzos", "Cenas", "Saludable" o "Postres".
+7. Elige exactamente una categoría: "Desayunos", "Almuerzos", "Cenas", "Saludable" o "Postres" (o "Dulce" para postres/dulces).
+8. Incluye "imageQuery": una frase corta y precisa en inglés de 2 a 5 palabras describiendo el plato terminado para buscar una fotografía gastronómica en Unsplash (ej. "chicken potato soup bowl", "grilled sausages skillet dish").
 """.strip()
 
 _T = TypeVar("_T", bound=BaseModel)
@@ -362,12 +364,17 @@ def generate_recipe_with_gemini(
     slug = re.sub(r"[^a-z0-9]+", "_", query.strip().lower()).strip("_")[:28] or "receta"
     recipe_id = f"ai_{slug}_{uuid.uuid4().hex[:6]}"
 
+    image_query = (extraction.imageQuery or "").strip() or f"{extraction.title.strip()} food"
+    unsplash_photo = fetch_unsplash_photo(image_query)
+
     return RecipeSchema(
         id=recipe_id,
         title=extraction.title.strip(),
         description=extraction.description.strip()
         or f"Receta generada con ChefIA para {query.strip()}.",
-        imageUrl="",
+        imageUrl=unsplash_photo.imageUrl if unsplash_photo else "",
+        imageAuthor=unsplash_photo.imageAuthor if unsplash_photo else None,
+        imageAuthorUrl=unsplash_photo.imageAuthorUrl if unsplash_photo else None,
         sourceUrl="",
         sourcePlatform=SourcePlatform.api,
         servings=extraction.servings,
@@ -470,6 +477,8 @@ def adapt_recipe_with_gemini(
         title=body.title.strip() or f"{recipe.title} ({target_diet})",
         description=body.description.strip() or recipe.description,
         imageUrl=recipe.imageUrl,
+        imageAuthor=recipe.imageAuthor,
+        imageAuthorUrl=recipe.imageAuthorUrl,
         sourceUrl=recipe.sourceUrl,
         sourcePlatform=recipe.sourcePlatform,
         servings=body.servings,

@@ -24,6 +24,8 @@ class Recipe {
     required this.title,
     required this.description,
     required this.imageUrl,
+    this.imageAuthor,
+    this.imageAuthorUrl,
     required this.sourceUrl,
     required this.sourcePlatform,
     required this.servings,
@@ -42,6 +44,8 @@ class Recipe {
   final String title;
   final String description;
   final String imageUrl;
+  final String? imageAuthor;
+  final String? imageAuthorUrl;
   final String sourceUrl;
   final SourcePlatform sourcePlatform;
   final int servings;
@@ -155,6 +159,8 @@ class Recipe {
     String? title,
     String? description,
     String? imageUrl,
+    String? imageAuthor,
+    String? imageAuthorUrl,
     String? sourceUrl,
     SourcePlatform? sourcePlatform,
     int? servings,
@@ -173,6 +179,8 @@ class Recipe {
       title: title ?? this.title,
       description: description ?? this.description,
       imageUrl: imageUrl ?? this.imageUrl,
+      imageAuthor: imageAuthor ?? this.imageAuthor,
+      imageAuthorUrl: imageAuthorUrl ?? this.imageAuthorUrl,
       sourceUrl: sourceUrl ?? this.sourceUrl,
       sourcePlatform: sourcePlatform ?? this.sourcePlatform,
       servings: servings ?? this.servings,
@@ -193,6 +201,10 @@ class Recipe {
     'title': title,
     'description': description,
     'imageUrl': imageUrl,
+    if (imageAuthor != null && imageAuthor!.isNotEmpty)
+      'imageAuthor': imageAuthor,
+    if (imageAuthorUrl != null && imageAuthorUrl!.isNotEmpty)
+      'imageAuthorUrl': imageAuthorUrl,
     'sourceUrl': sourceUrl,
     'sourcePlatform': sourcePlatform.name,
     'servings': servings,
@@ -228,6 +240,13 @@ class Recipe {
       title: json['title'] as String? ?? '',
       description: json['description'] as String? ?? '',
       imageUrl: json['imageUrl'] as String? ?? '',
+      imageAuthor: (json['imageAuthor'] as String?)?.trim().isNotEmpty == true
+          ? (json['imageAuthor'] as String).trim()
+          : null,
+      imageAuthorUrl:
+          (json['imageAuthorUrl'] as String?)?.trim().isNotEmpty == true
+          ? (json['imageAuthorUrl'] as String).trim()
+          : null,
       sourceUrl: json['sourceUrl'] as String? ?? '',
       sourcePlatform: platform,
       servings: (json['servings'] as num?)?.toInt() ?? 1,
