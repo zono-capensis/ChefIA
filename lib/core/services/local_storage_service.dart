@@ -25,6 +25,7 @@ class LocalStorageService {
   static const _themeModeKey = 'chefia_theme_mode_v1';
   static const _defaultUnitKey = 'chefia_default_unit_v1';
   static const _importApiBaseUrlKey = 'chefia_import_api_base_url_v1';
+  static const _shoppingListKey = 'chefia_shopping_list_v1';
 
   // --- Saved/Favorite Recipe IDs ---
 
@@ -117,6 +118,30 @@ class LocalStorageService {
     } else {
       await _prefs.setString(_importApiBaseUrlKey, cleaned);
     }
+  }
+
+  // --- Shopping List ---
+
+  List<Map<String, dynamic>> loadShoppingListRaw() {
+    final rawList = _prefs.getStringList(_shoppingListKey);
+    if (rawList == null || rawList.isEmpty) return const [];
+    final items = <Map<String, dynamic>>[];
+    for (final raw in rawList) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          items.add(decoded);
+        }
+      } catch (_) {
+        // Ignore malformed local shopping list rows.
+      }
+    }
+    return items;
+  }
+
+  Future<void> saveShoppingListRaw(List<Map<String, dynamic>> items) async {
+    final encoded = items.map(jsonEncode).toList();
+    await _prefs.setStringList(_shoppingListKey, encoded);
   }
 }
 

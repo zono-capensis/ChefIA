@@ -347,7 +347,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   title: const Text('ChefIA'),
                   subtitle: const Text(
-                    'Fase 5 · Extractor RecipeMe y Share Intent',
+                    'Tu asistente de cocina en español',
                   ),
                   trailing: Text(
                     'v1.0.0',

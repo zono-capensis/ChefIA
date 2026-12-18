@@ -9,9 +9,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from ai_parser import (
     AIParserError,
+    AIServiceBusyError,
     MissingApiKeyError,
     NotARecipeError,
     parse_recipe_with_gemini,
+    translate_recipe_with_gemini,
 )
 from extractor import (
     UnsupportedPlatformError,
@@ -26,8 +28,8 @@ load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
 
 app = FastAPI(
     title="ChefIA Extractor API",
-    description="Microservicio para extraer recetas estructuradas en español desde YouTube, Instagram, TikTok y Facebook.",
-    version="1.0.0",
+    description="Microservicio para extraer y traducir recetas estructuradas en español desde YouTube, Instagram, TikTok, Facebook y APIs externas.",
+    version="1.1.0",
 )
 
 app.add_middleware(
@@ -95,6 +97,38 @@ async def extract_recipe(payload: ExtractRequest) -> RecipeSchema:
     except MissingApiKeyError as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(exc),
+        ) from exc
+    except AIServiceBusyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except AIParserError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc
+
+
+@app.post(
+    "/translate",
+    response_model=RecipeSchema,
+    tags=["Recetas"],
+    summary="Traducir una receta existente al español manteniendo números, unidades y macros",
+)
+async def translate_recipe(recipe: RecipeSchema) -> RecipeSchema:
+    """Recibe una receta completa en JSON y la devuelve traducida naturalmente al español."""
+    try:
+        return await asyncio.to_thread(translate_recipe_with_gemini, recipe)
+    except MissingApiKeyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(exc),
+        ) from exc
+    except AIServiceBusyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
     except AIParserError as exc:

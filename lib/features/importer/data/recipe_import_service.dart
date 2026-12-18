@@ -77,6 +77,46 @@ class RecipeImportService {
     }
   }
 
+  /// Sends a [Recipe] JSON to `POST {baseUrl}/translate` and returns the Spanish translation
+  /// while keeping numbers, units, and nutrition macros intact.
+  Future<Recipe> translateRecipe({
+    required String baseUrl,
+    required Recipe recipe,
+  }) async {
+    final normalizedBaseUrl = ApiConfig.normalizeBaseUrl(baseUrl);
+    final endpoint = '$normalizedBaseUrl/translate';
+
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        endpoint,
+        data: recipe.toJson(),
+      );
+
+      final data = response.data;
+      if (data == null || data.isEmpty) {
+        throw const RecipeImportException(
+          'El servidor respondió sin datos traducidos. Inténtalo nuevamente.',
+        );
+      }
+
+      final translated = Recipe.fromJson(data);
+      if (translated.title.isEmpty) {
+        throw const RecipeImportException(
+          'No pudimos leer la traducción recibida del servidor.',
+        );
+      }
+      return translated;
+    } on RecipeImportException {
+      rethrow;
+    } on DioException catch (error) {
+      throw _mapDioError(error, normalizedBaseUrl);
+    } catch (_) {
+      throw const RecipeImportException(
+        'Ocurrió un error inesperado al traducir la receta. Inténtalo nuevamente.',
+      );
+    }
+  }
+
   /// Checks `GET {baseUrl}/health` to verify backend reachability from Settings.
   Future<bool> checkHealth(String baseUrl) async {
     final normalizedBaseUrl = ApiConfig.normalizeBaseUrl(baseUrl);

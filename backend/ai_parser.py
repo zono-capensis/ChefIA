@@ -1,16 +1,26 @@
 from __future__ import annotations
 
+import json
 import os
 import re
+import time
 import uuid
+from typing import Callable, TypeVar
 
 from google import genai
 from google.genai import types
+from pydantic import BaseModel
 
 from extractor import ExtractedVideoMetadata
-from schemas import GeminiRecipeExtraction, RecipeSchema
+from schemas import (
+    GeminiRecipeExtraction,
+    GeminiRecipeTranslation,
+    IngredientSchema,
+    RecipeSchema,
+)
 
-DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+RETRY_BACKOFF_SECONDS: tuple[float, ...] = (1.0, 2.0, 4.0)
 
 _SYSTEM_INSTRUCTION = """
 Eres ChefIA, un chef profesional y nutricionista especializado en estructurar recetas a partir de
@@ -37,6 +47,22 @@ Reglas estrictas:
 7. Porciones y tiempos: servings entre 1 y 24; prepTimeMinutes y cookTimeMinutes realistas (>= 0).
 """.strip()
 
+_TRANSLATE_SYSTEM_INSTRUCTION = """
+Eres ChefIA, un traductor culinario experto en español neutro y natural.
+
+Reglas estrictas de traducción:
+1. Traduce naturalmente al español el título, la descripción, los nombres de los ingredientes y cada
+   paso de preparación.
+2. Mantén exactamente el mismo orden y cantidad de elementos en "ingredientNames" y en "instructions".
+3. NO modifiques, inventes ni alteres temperaturas, tiempos, cantidades ni referencias numéricas
+   dentro de los pasos (si el texto menciona °F puedes conservar el número o añadir su equivalente °C).
+4. Usa términos culinarios naturales en español (ej. "pechuga de pollo", "diente de ajo",
+   "aceite de oliva virgen extra", "saltear", "hornear").
+5. Elige una categoría válida entre: "Desayunos", "Almuerzos", "Cenas", "Saludable" o "Postres".
+""".strip()
+
+_T = TypeVar("_T", bound=BaseModel)
+
 
 class MissingApiKeyError(Exception):
     """Raised when GEMINI_API_KEY is missing from the environment."""
@@ -50,35 +76,109 @@ class AIParserError(Exception):
     """Raised when Gemini fails to return a valid structured response."""
 
 
-def parse_recipe_with_gemini(metadata: ExtractedVideoMetadata) -> RecipeSchema:
-    """Uses Gemini API (`google-genai`) with structured JSON output to build a RecipeSchema."""
+class AIServiceBusyError(AIParserError):
+    """Raised when Gemini remains unavailable (429/503) after exponential retries."""
+
+
+def _is_retryable_gemini_error(exc: Exception) -> bool:
+    """Detects transient Gemini 429 (rate limit) and 503 (high demand) errors."""
+    for attr in ("code", "status_code"):
+        status = getattr(exc, attr, None)
+        if status in (429, 503):
+            return True
+
+    response = getattr(exc, "response", None)
+    if response is not None:
+        resp_status = getattr(response, "status_code", None)
+        if resp_status in (429, 503):
+            return True
+
+    message = str(exc).upper()
+    retry_markers = (
+        "429",
+        "503",
+        "RESOURCE_EXHAUSTED",
+        "UNAVAILABLE",
+        "OVERLOADED",
+        "RATE LIMIT",
+        "TOO MANY REQUESTS",
+        "SERVICE UNAVAILABLE",
+    )
+    return any(marker in message for marker in retry_markers)
+
+
+def _generate_with_retries(
+    *,
+    client: genai.Client,
+    model_name: str,
+    contents: str,
+    config: types.GenerateContentConfig,
+    retry_delays: tuple[float, ...] = RETRY_BACKOFF_SECONDS,
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> types.GenerateContentResponse:
+    """Calls Gemini with up to 3 automatic exponential backoff retries (1s, 2s, 4s) on 429/503."""
+    last_error: Exception | None = None
+    total_attempts = 1 + len(retry_delays)
+
+    for attempt in range(total_attempts):
+        try:
+            return client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=config,
+            )
+        except Exception as exc:  # noqa: BLE001
+            last_error = exc
+            is_retryable = _is_retryable_gemini_error(exc)
+            if not is_retryable:
+                raise AIParserError(
+                    f"No pudimos procesar la solicitud con Gemini en este momento: {exc}"
+                ) from exc
+
+            if attempt < len(retry_delays):
+                sleep_fn(retry_delays[attempt])
+                continue
+
+            raise AIServiceBusyError(
+                "El servicio de IA está con alta demanda en este momento (429/503). "
+                "Inténtalo nuevamente en unos segundos."
+            ) from exc
+
+    raise AIParserError(f"Error inesperado al consultar Gemini: {last_error}")
+
+
+def _get_api_key_and_model() -> tuple[str, str]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise MissingApiKeyError(
             "Falta configurar GEMINI_API_KEY en el archivo backend/.env."
         )
+    model_name = (
+        os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip()
+        or DEFAULT_GEMINI_MODEL
+    )
+    return api_key, model_name
 
-    model_name = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+
+def parse_recipe_with_gemini(metadata: ExtractedVideoMetadata) -> RecipeSchema:
+    """Uses Gemini API (`google-genai`) with structured JSON output to build a RecipeSchema."""
+    api_key, model_name = _get_api_key_and_model()
     prompt = _build_user_prompt(metadata)
+    client = genai.Client(api_key=api_key)
 
-    try:
-        client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
-            model=model_name,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=_SYSTEM_INSTRUCTION,
-                response_mime_type="application/json",
-                response_schema=GeminiRecipeExtraction,
-                temperature=0.2,
-            ),
-        )
-    except Exception as exc:  # noqa: BLE001
-        raise AIParserError(
-            f"No pudimos procesar la receta con Gemini en este momento: {exc}"
-        ) from exc
+    response = _generate_with_retries(
+        client=client,
+        model_name=model_name,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=_SYSTEM_INSTRUCTION,
+            response_mime_type="application/json",
+            response_schema=GeminiRecipeExtraction,
+            temperature=0.2,
+        ),
+    )
 
-    extraction = _parse_gemini_response(response)
+    extraction = _parse_structured_response(response, GeminiRecipeExtraction)
 
     if not extraction.isRecipe:
         reason = (extraction.reason or "").strip()
@@ -87,7 +187,11 @@ def parse_recipe_with_gemini(metadata: ExtractedVideoMetadata) -> RecipeSchema:
             or "No detectamos una receta de cocina clara en este video. Prueba con otro enlace."
         )
 
-    if not extraction.title.strip() or not extraction.ingredients or not extraction.instructions:
+    if (
+        not extraction.title.strip()
+        or not extraction.ingredients
+        or not extraction.instructions
+    ):
         raise NotARecipeError(
             "El video no incluye suficientes ingredientes o pasos para construir una receta completa."
         )
@@ -107,14 +211,79 @@ def parse_recipe_with_gemini(metadata: ExtractedVideoMetadata) -> RecipeSchema:
         cookTimeMinutes=extraction.cookTimeMinutes,
         category=extraction.category,
         ingredients=extraction.ingredients,
-        instructions=[step.strip() for step in extraction.instructions if step.strip()],
+        instructions=[
+            step.strip() for step in extraction.instructions if step.strip()
+        ],
         nutrition=extraction.nutrition,
     )
 
 
-def _parse_gemini_response(response: types.GenerateContentResponse) -> GeminiRecipeExtraction:
+def translate_recipe_with_gemini(recipe: RecipeSchema) -> RecipeSchema:
+    """Translates a Recipe naturally into Spanish while keeping all numbers, units, and macros intact."""
+    api_key, model_name = _get_api_key_and_model()
+    client = genai.Client(api_key=api_key)
+
+    payload_for_prompt = {
+        "title": recipe.title,
+        "description": recipe.description,
+        "category": recipe.category,
+        "ingredientNames": [item.name for item in recipe.ingredients],
+        "instructions": recipe.instructions,
+    }
+    prompt = (
+        "Traduce al español natural el siguiente JSON de receta manteniendo el mismo orden "
+        "exacto de ingredientes y pasos:\n\n"
+        f"{json.dumps(payload_for_prompt, ensure_ascii=False, indent=2)}"
+    )
+
+    response = _generate_with_retries(
+        client=client,
+        model_name=model_name,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=_TRANSLATE_SYSTEM_INSTRUCTION,
+            response_mime_type="application/json",
+            response_schema=GeminiRecipeTranslation,
+            temperature=0.15,
+        ),
+    )
+
+    translated = _parse_structured_response(response, GeminiRecipeTranslation)
+
+    # Preserve every numeric amount, unit, metric equivalent, and optional flag verbatim.
+    translated_ingredients: list[IngredientSchema] = []
+    for index, original in enumerate(recipe.ingredients):
+        translated_name = (
+            translated.ingredientNames[index].strip()
+            if index < len(translated.ingredientNames)
+            and translated.ingredientNames[index].strip()
+            else original.name
+        )
+        translated_ingredients.append(
+            original.model_copy(update={"name": translated_name})
+        )
+
+    translated_instructions = [
+        step.strip() for step in translated.instructions if step.strip()
+    ] or recipe.instructions
+
+    return recipe.model_copy(
+        update={
+            "title": translated.title.strip() or recipe.title,
+            "description": translated.description.strip() or recipe.description,
+            "category": translated.category,
+            "ingredients": translated_ingredients,
+            "instructions": translated_instructions,
+        }
+    )
+
+
+def _parse_structured_response(
+    response: types.GenerateContentResponse,
+    schema_cls: type[_T],
+) -> _T:
     parsed = getattr(response, "parsed", None)
-    if isinstance(parsed, GeminiRecipeExtraction):
+    if isinstance(parsed, schema_cls):
         return parsed
 
     raw_text = (getattr(response, "text", None) or "").strip()
@@ -122,7 +291,7 @@ def _parse_gemini_response(response: types.GenerateContentResponse) -> GeminiRec
         raise AIParserError("Gemini devolvió una respuesta vacía.")
 
     try:
-        return GeminiRecipeExtraction.model_validate_json(raw_text)
+        return schema_cls.model_validate_json(raw_text)
     except Exception as exc:  # noqa: BLE001
         raise AIParserError(
             "La respuesta de Gemini no cumplió con el formato JSON esperado."
@@ -144,8 +313,14 @@ def _build_user_prompt(metadata: ExtractedVideoMetadata) -> str:
     ]
 
     if metadata.transcript:
-        lang_note = f" ({metadata.transcript_language})" if metadata.transcript_language else ""
-        sections.append(f"Subtítulos / transcripción{lang_note}:\n{metadata.transcript}")
+        lang_note = (
+            f" ({metadata.transcript_language})"
+            if metadata.transcript_language
+            else ""
+        )
+        sections.append(
+            f"Subtítulos / transcripción{lang_note}:\n{metadata.transcript}"
+        )
     else:
         sections.append("Subtítulos / transcripción:\n(no disponibles)")
 
