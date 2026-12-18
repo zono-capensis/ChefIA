@@ -10,7 +10,27 @@ final unitConverterProvider = Provider<UnitConverterService>(
   (ref) => const UnitConverterService(),
 );
 
-/// Holds all recipes (persisted custom/imported recipes + built-in catalog).
+/// In-memory cache of remote recipes fetched during the current session so
+/// RecipeDetailScreen can open them immediately without an extra network call.
+class RemoteRecipesCacheNotifier extends Notifier<Map<String, Recipe>> {
+  @override
+  Map<String, Recipe> build() => const {};
+
+  void putAll(Iterable<Recipe> recipes) {
+    final next = Map<String, Recipe>.from(state);
+    for (final recipe in recipes) {
+      next[recipe.id] = recipe;
+    }
+    state = Map<String, Recipe>.unmodifiable(next);
+  }
+}
+
+final remoteRecipesCacheProvider =
+    NotifierProvider<RemoteRecipesCacheNotifier, Map<String, Recipe>>(
+      RemoteRecipesCacheNotifier.new,
+    );
+
+/// Holds all local recipes (persisted custom/imported/saved online recipes + built-in catalog).
 class RecipesNotifier extends Notifier<List<Recipe>> {
   static final Set<String> _builtInIds = mockRecipes.map((r) => r.id).toSet();
 
@@ -25,9 +45,11 @@ class RecipesNotifier extends Notifier<List<Recipe>> {
     return List<Recipe>.unmodifiable([...customRecipes, ...builtInRemaining]);
   }
 
-  /// Prepends a newly imported or created recipe and persists it locally.
+  /// Prepends a newly imported, created, or saved online recipe and persists it locally.
   void addRecipe(Recipe recipe) {
-    final withoutDuplicate = state.where((item) => item.id != recipe.id).toList();
+    final withoutDuplicate = state
+        .where((item) => item.id != recipe.id)
+        .toList();
     final updated = [recipe, ...withoutDuplicate];
     state = List<Recipe>.unmodifiable(updated);
 
@@ -64,6 +86,22 @@ class SavedRecipeIdsNotifier extends Notifier<Set<String>> {
     ref.read(localStorageServiceProvider).saveSavedRecipeIds(next);
   }
 
+  /// Toggles saving a [Recipe], automatically persisting remote recipes locally
+  /// so they remain available offline in Mis Recetas.
+  void toggleRecipe(Recipe recipe) {
+    final isCurrentlySaved = state.contains(recipe.id);
+    if (!isCurrentlySaved) {
+      final localRecipes = ref.read(recipesProvider);
+      final alreadyStoredLocally = localRecipes.any((r) => r.id == recipe.id);
+      if (!alreadyStoredLocally) {
+        ref.read(recipesProvider.notifier).addRecipe(recipe);
+      }
+      save(recipe.id);
+    } else {
+      toggle(recipe.id);
+    }
+  }
+
   void save(String recipeId) {
     if (state.contains(recipeId)) return;
     final next = {...state, recipeId};
@@ -84,11 +122,12 @@ final savedRecipesProvider = Provider<List<Recipe>>((ref) {
   return allRecipes.where((r) => savedIds.contains(r.id)).toList();
 });
 
-/// Finds a recipe by ID across the catalog and persisted custom recipes.
+/// Finds a recipe by ID across persisted local recipes and the online session cache.
 final recipeByIdProvider = Provider.family<Recipe?, String>((ref, id) {
-  final allRecipes = ref.watch(recipesProvider);
-  for (final recipe in allRecipes) {
+  final localRecipes = ref.watch(recipesProvider);
+  for (final recipe in localRecipes) {
     if (recipe.id == id) return recipe;
   }
-  return null;
+  final remoteCache = ref.watch(remoteRecipesCacheProvider);
+  return remoteCache[id];
 });

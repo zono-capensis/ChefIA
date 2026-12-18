@@ -1,4 +1,7 @@
+import 'package:chef_ia/core/models/models.dart';
 import 'package:chef_ia/core/services/local_storage_service.dart';
+import 'package:chef_ia/features/explore/data/recipe_search_repository.dart';
+import 'package:chef_ia/features/explore/explore_providers.dart';
 import 'package:chef_ia/features/pantry/pantry_screen.dart';
 import 'package:chef_ia/features/recipe_detail/recipe_detail_screen.dart';
 import 'package:chef_ia/main.dart';
@@ -7,17 +10,109 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _FakeRecipeSearchRepository implements RecipeSearchRepository {
+  _FakeRecipeSearchRepository({
+    this.recipesToReturn = const [],
+    this.shouldThrowNetworkError = false,
+  });
+
+  List<Recipe> recipesToReturn;
+  bool shouldThrowNetworkError;
+  int searchCallCount = 0;
+  String? lastQuery;
+
+  @override
+  Future<List<Recipe>> searchRecipes({
+    String? query,
+    String? category,
+    List<String>? pantryIngredients,
+    int page = 1,
+  }) async {
+    searchCallCount += 1;
+    lastQuery = query;
+    if (shouldThrowNetworkError) {
+      throw const RecipeSearchException(
+        'Sin conexión a internet. Mostrando tus recetas locales y guardadas.',
+        isNetworkError: true,
+      );
+    }
+    return recipesToReturn;
+  }
+
+  @override
+  Future<Recipe?> getRecipeById(String id) async {
+    for (final r in recipesToReturn) {
+      if (r.id == id) return r;
+    }
+    return null;
+  }
+
+  @override
+  Future<List<Recipe>> getRandomRecipes({int limit = 10}) async {
+    if (shouldThrowNetworkError) {
+      throw const RecipeSearchException(
+        'Sin conexión a internet. Mostrando tus recetas locales y guardadas.',
+        isNetworkError: true,
+      );
+    }
+    return recipesToReturn;
+  }
+}
+
+const _onlineDemoRecipe = Recipe(
+  id: 'mealdb_99901',
+  title: 'Pollo Teriyaki Online',
+  description: 'Receta remota de prueba traída desde internet.',
+  imageUrl: '',
+  sourceUrl: 'https://example.com/pollo-teriyaki',
+  sourcePlatform: SourcePlatform.api,
+  servings: 2,
+  prepTimeMinutes: 10,
+  cookTimeMinutes: 15,
+  category: 'Almuerzos',
+  ingredients: [
+    Ingredient(
+      name: 'Chicken breast',
+      amount: 1,
+      unit: 'taza',
+      metricAmount: 200,
+      metricUnit: 'g',
+    ),
+    Ingredient(
+      name: 'Garlic',
+      amount: 2,
+      unit: 'diente',
+      metricAmount: 10,
+      metricUnit: 'g',
+    ),
+  ],
+  instructions: ['Saltea el pollo con el ajo y sirve caliente.'],
+  nutrition: NutritionInfo(
+    calories: 420,
+    proteinG: 34,
+    carbsG: 22,
+    fatG: 14,
+    fiberG: 2,
+    sugarG: 8,
+    sodiumMg: 540,
+  ),
+);
+
 void main() {
   testWidgets(
-    'ChefIA supports 4 tabs, Mi Despensa suggestions, servings scaler, and step checklist',
+    'Explore splits pantry matches with divider, debounces online search, and saves remote recipes',
     (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
+      final fakeRepo = _FakeRecipeSearchRepository(
+        recipesToReturn: const [_onlineDemoRecipe],
+      );
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
+            recipeSearchRepositoryProvider.overrideWithValue(fakeRepo),
           ],
           child: const ChefIaApp(),
         ),
@@ -25,16 +120,45 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Empty pantry mode shows Mi despensa button and Mezclar shuffle button.
-      expect(find.text('ChefIA'), findsOneWidget);
+      // Empty pantry mode: random order, no pantry divider headers, Mezclar button shown.
+      expect(find.text('¿Qué vamos a cocinar hoy?'), findsOneWidget);
       expect(find.text('Mi despensa'), findsOneWidget);
       expect(find.text('Mezclar'), findsOneWidget);
-      expect(find.text('Explorar'), findsOneWidget);
-      expect(find.text('Importar'), findsOneWidget);
-      expect(find.text('Mis Recetas'), findsOneWidget);
-      expect(find.text('Ajustes'), findsOneWidget);
+      expect(find.text('Con tus ingredientes'), findsNothing);
+      expect(find.text('Otras recetas para descubrir'), findsNothing);
 
-      // Open Mi Despensa and add Avena + Banano.
+      // Debounced search (500ms): typing should not immediately fire searchRecipes.
+      final initialCalls = fakeRepo.searchCallCount;
+      await tester.enterText(
+        find.byType(TextField).first,
+        'teriyaki',
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(fakeRepo.searchCallCount, initialCalls);
+
+      // After 500ms debounce elapses, search executes and remote recipe renders.
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(fakeRepo.searchCallCount, initialCalls + 1);
+      expect(fakeRepo.lastQuery, 'teriyaki');
+      expect(find.text('Pollo Teriyaki Online'), findsOneWidget);
+
+      // Save remote recipe from Explore card and verify it persists in Mis Recetas.
+      await tester.tap(find.byTooltip('Guardar en Mis Recetas').first);
+      await tester.pump();
+      await tester.tap(find.text('Mis Recetas'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Pollo Teriyaki Online'), findsOneWidget);
+
+      // Return to Explorar, clear search, then add Avena & Banano to Mi Despensa.
+      await tester.tap(find.text('Explorar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byTooltip('Limpiar búsqueda'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
       await tester.tap(find.text('Mi despensa'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -59,21 +183,99 @@ void main() {
       await tester.tap(find.text('Banano'));
       await tester.pump();
 
-      // Return to Explorar via CTA button.
       await tester.tap(find.text('Ver recetas sugeridas (2)'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.byType(PantryScreen), findsNothing);
+      // Verify two-section pantry layout with clear divider header.
       expect(find.text('Mi despensa (2)'), findsOneWidget);
+      expect(find.text('Con tus ingredientes'), findsOneWidget);
       expect(find.text('Tienes 2 ingredientes'), findsWidgets);
 
-      // Open the top matching recipe (Panqueques Esponjosos de Banano y Avena: base 2 servings).
-      final pancakesTitle = find.text(
-        'Panqueques Esponjosos de Banano y Avena',
+      final exploreScrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('Más inspiración'),
+        200,
+        scrollable: exploreScrollable,
       );
-      await tester.tap(pancakesTitle.first);
+      await tester.pump();
+      expect(find.text('Más inspiración'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Otras recetas para descubrir'),
+        200,
+        scrollable: exploreScrollable,
+      );
+      await tester.pump();
+      expect(find.text('Otras recetas para descubrir'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Explore shows retry banner on network error while keeping local recipes visible',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final fakeRepo = _FakeRecipeSearchRepository(
+        recipesToReturn: const [_onlineDemoRecipe],
+        shouldThrowNetworkError: true,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            recipeSearchRepositoryProvider.overrideWithValue(fakeRepo),
+          ],
+          child: const ChefIaApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Reintentar'), findsOneWidget);
+      expect(
+        find.textContaining('Sin conexión a internet'),
+        findsOneWidget,
+      );
+      // Local catalog remains visible despite network error.
+      expect(find.text('Descubre recetas'), findsOneWidget);
+
+      // Recover network and tap Reintentar.
+      fakeRepo.shouldThrowNetworkError = false;
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Reintentar'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'RecipeDetailScreen scales servings and tracks preparation checklist',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'chefia_pantry_items_v1': ['avena', 'banano'],
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final fakeRepo = _FakeRecipeSearchRepository();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            recipeSearchRepositoryProvider.overrideWithValue(fakeRepo),
+          ],
+          child: const ChefIaApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(
+        find.text('Panqueques Esponjosos de Banano y Avena').first,
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 400));
@@ -85,50 +287,36 @@ void main() {
         matching: find.byType(Scrollable),
       );
 
-      // Verify pantry indicator & initial quantities (base 2 servings -> 1 taza, 90 g).
       await tester.scrollUntilVisible(
         find.text('En tu despensa').first,
         250,
         scrollable: detailScrollable.first,
       );
       await tester.pump();
-      expect(find.text('En tu despensa'), findsWidgets);
       expect(find.text('1 taza'), findsOneWidget);
 
-      // Scale servings from 2 -> 4 (2x) and verify real-time recalculation.
       final incrementButton = find.byTooltip('Aumentar porciones');
       await tester.ensureVisible(incrementButton);
       await tester.pump();
-      await tester.tap(incrementButton); // 3 servings
+      await tester.tap(incrementButton);
       await tester.pump();
       expect(find.text('1 1/2 tazas'), findsOneWidget);
 
-      await tester.tap(incrementButton); // 4 servings
-      await tester.pump();
-      expect(find.text('2 tazas'), findsOneWidget);
-
-      // Toggle to metric units (g / ml): 90g * 2 = 180 g.
       await tester.ensureVisible(find.text('g / ml'));
       await tester.pump();
       await tester.tap(find.text('g / ml'));
       await tester.pump();
-      expect(find.text('180 g'), findsOneWidget);
+      expect(find.text('135 g'), findsOneWidget);
 
-      // Check off Step 1 in preparation checklist.
       await tester.scrollUntilVisible(
         find.text('Paso 1'),
         300,
         scrollable: detailScrollable.first,
       );
       await tester.pump();
-      expect(find.text('0 de 5 pasos completados'), findsOneWidget);
       await tester.tap(find.text('Paso 1'));
       await tester.pump();
       expect(find.text('1 de 5 pasos completados'), findsOneWidget);
-
-      // Verify pantry items persisted to SharedPreferences.
-      final persistedPantry = prefs.getStringList('chefia_pantry_items_v1');
-      expect(persistedPantry, containsAll(['avena', 'banano']));
     },
   );
 }

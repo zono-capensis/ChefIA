@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,17 @@ import '../../core/models/models.dart';
 import '../../core/providers/recipes_provider.dart';
 import '../../core/utils/text_normalizer.dart';
 import '../pantry/pantry_provider.dart';
+import 'data/recipe_api_mapper.dart';
+import 'data/recipe_search_repository.dart';
+import 'data/remote_recipe_repository.dart';
+
+/// Repository provider for remote recipe search (Spoonacular + TheMealDB fallback).
+final recipeSearchRepositoryProvider = Provider<RecipeSearchRepository>((ref) {
+  final converter = ref.watch(unitConverterProvider);
+  return RemoteRecipeRepository(
+    mapper: RecipeApiMapper(converter: converter),
+  );
+});
 
 class ExploreFilterState {
   const ExploreFilterState({
@@ -71,6 +83,138 @@ final exploreShuffleSeedProvider =
       ExploreShuffleSeedNotifier.new,
     );
 
+/// Async UI state for remote recipe discovery and debounced search.
+class ExploreRemoteState {
+  const ExploreRemoteState({
+    this.recipes = const [],
+    this.isLoading = false,
+    this.errorMessage,
+    this.isNetworkError = false,
+    this.hasFetchedOnce = false,
+  });
+
+  final List<Recipe> recipes;
+  final bool isLoading;
+  final String? errorMessage;
+  final bool isNetworkError;
+  final bool hasFetchedOnce;
+
+  ExploreRemoteState copyWith({
+    List<Recipe>? recipes,
+    bool? isLoading,
+    String? errorMessage,
+    bool clearError = false,
+    bool? isNetworkError,
+    bool? hasFetchedOnce,
+  }) {
+    return ExploreRemoteState(
+      recipes: recipes ?? this.recipes,
+      isLoading: isLoading ?? this.isLoading,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      isNetworkError: isNetworkError ?? this.isNetworkError,
+      hasFetchedOnce: hasFetchedOnce ?? this.hasFetchedOnce,
+    );
+  }
+}
+
+class ExploreRemoteNotifier extends Notifier<ExploreRemoteState> {
+  static const Duration searchDebounceDuration = Duration(milliseconds: 500);
+
+  Timer? _debounceTimer;
+  int _activeRequestId = 0;
+  bool _disposed = false;
+
+  @override
+  ExploreRemoteState build() {
+    _disposed = false;
+    ref.onDispose(() {
+      _disposed = true;
+      _debounceTimer?.cancel();
+    });
+    return const ExploreRemoteState();
+  }
+
+  /// Triggers an initial remote load once if nothing has been fetched yet.
+  void loadInitialIfNeeded() {
+    if (state.hasFetchedOnce || state.isLoading) return;
+    fetchNow();
+  }
+
+  /// Debounces remote search by 500ms while the user types in the search bar.
+  void scheduleDebouncedSearch() {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(searchDebounceDuration, fetchNow);
+  }
+
+  /// Immediately fetches remote recipes matching the current filters & pantry.
+  Future<void> fetchNow() async {
+    _debounceTimer?.cancel();
+    if (_disposed) return;
+
+    final requestId = ++_activeRequestId;
+    final filter = ref.read(exploreFilterProvider);
+    final pantryItems = ref.read(pantryProvider);
+    final repository = ref.read(recipeSearchRepositoryProvider);
+
+    final trimmedQuery = filter.query.trim();
+    final selectedCategory = filter.selectedCategory;
+
+    state = state.copyWith(
+      isLoading: true,
+      clearError: true,
+      isNetworkError: false,
+    );
+
+    try {
+      final List<Recipe> fetched;
+      if (trimmedQuery.isEmpty &&
+          selectedCategory == 'Todas' &&
+          pantryItems.isEmpty) {
+        fetched = await repository.getRandomRecipes(limit: 8);
+      } else {
+        fetched = await repository.searchRecipes(
+          query: trimmedQuery.isEmpty ? null : trimmedQuery,
+          category: selectedCategory == 'Todas' ? null : selectedCategory,
+          pantryIngredients: pantryItems.isEmpty ? null : pantryItems,
+        );
+      }
+
+      if (_disposed || requestId != _activeRequestId) return;
+
+      ref.read(remoteRecipesCacheProvider.notifier).putAll(fetched);
+      state = state.copyWith(
+        recipes: List<Recipe>.unmodifiable(fetched),
+        isLoading: false,
+        clearError: true,
+        isNetworkError: false,
+        hasFetchedOnce: true,
+      );
+    } on RecipeSearchException catch (error) {
+      if (_disposed || requestId != _activeRequestId) return;
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: error.message,
+        isNetworkError: error.isNetworkError,
+        hasFetchedOnce: true,
+      );
+    } catch (_) {
+      if (_disposed || requestId != _activeRequestId) return;
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage:
+            'No pudimos conectar con el buscador en línea. Mostrando tus recetas locales.',
+        isNetworkError: true,
+        hasFetchedOnce: true,
+      );
+    }
+  }
+}
+
+final exploreRemoteProvider =
+    NotifierProvider<ExploreRemoteNotifier, ExploreRemoteState>(
+      ExploreRemoteNotifier.new,
+    );
+
 /// Pairing of a recipe with how many of its ingredients match Mi Despensa.
 class ExploreRecipeSuggestion {
   const ExploreRecipeSuggestion({
@@ -82,28 +226,48 @@ class ExploreRecipeSuggestion {
   final int pantryMatchCount;
 }
 
-/// Filtered and ranked recipes for Explorar:
-/// - If Mi Despensa is NOT empty: matching recipes come first (descending by match count).
-/// - If Mi Despensa IS empty: recipes are returned in a random shuffled order.
-final exploreSuggestionsProvider = Provider<List<ExploreRecipeSuggestion>>((
-  ref,
-) {
-  final recipes = ref.watch(recipesProvider);
+/// Structured sections rendered by [ExploreScreen].
+class ExploreRecipeSections {
+  const ExploreRecipeSections({
+    required this.pantryMatching,
+    required this.otherRecipes,
+    required this.hasPantryItems,
+  });
+
+  /// Recipes with at least 1 ingredient matching Mi Despensa (descending by match count).
+  final List<ExploreRecipeSuggestion> pantryMatching;
+
+  /// Remaining recipes (0 pantry matches), or all shuffled recipes when pantry is empty.
+  final List<ExploreRecipeSuggestion> otherRecipes;
+
+  final bool hasPantryItems;
+
+  int get totalCount => pantryMatching.length + otherRecipes.length;
+  bool get isEmpty => totalCount == 0;
+}
+
+/// Combines local + remote recipes and groups them cleanly according to Mi Despensa:
+/// - If Mi Despensa is NOT empty: separates into "Con tus ingredientes" (>= 1 match,
+///   descending) and "Otras recetas para descubrir" (0 matches).
+/// - If Mi Despensa IS empty: returns all matching recipes in random shuffled order.
+final exploreSectionsProvider = Provider<ExploreRecipeSections>((ref) {
+  final localRecipes = ref.watch(recipesProvider);
+  final remoteState = ref.watch(exploreRemoteProvider);
   final filter = ref.watch(exploreFilterProvider);
   final pantryItems = ref.watch(pantryProvider);
   final shuffleSeed = ref.watch(exploreShuffleSeedProvider);
   final normalizedQuery = TextNormalizer.normalize(filter.query);
 
-  final filtered = recipes.where((recipe) {
-    final matchesCategory = switch (filter.selectedCategory) {
+  bool matchesCategory(Recipe recipe) {
+    return switch (filter.selectedCategory) {
       'Todas' => true,
       'Rápidas' => recipe.totalTimeMinutes <= 25,
       _ => recipe.category == filter.selectedCategory,
     };
+  }
 
-    if (!matchesCategory) return false;
+  bool matchesLocalQuery(Recipe recipe) {
     if (normalizedQuery.isEmpty) return true;
-
     final matchesTitle = TextNormalizer.normalize(
       recipe.title,
     ).contains(normalizedQuery);
@@ -125,34 +289,73 @@ final exploreSuggestionsProvider = Provider<List<ExploreRecipeSuggestion>>((
         matchesCategoryText ||
         matchesIngredient ||
         matchesPlatform;
-  }).toList();
-
-  if (pantryItems.isEmpty) {
-    final shuffled = List<Recipe>.from(filtered)..shuffle(Random(shuffleSeed));
-    return shuffled
-        .map(
-          (recipe) => ExploreRecipeSuggestion(
-            recipe: recipe,
-            pantryMatchCount: 0,
-          ),
-        )
-        .toList();
   }
 
-  final suggestions = filtered
-      .map(
-        (recipe) => ExploreRecipeSuggestion(
-          recipe: recipe,
-          pantryMatchCount: countRecipePantryMatches(recipe, pantryItems),
-        ),
-      )
-      .toList();
+  final combined = <Recipe>[];
+  final seenIds = <String>{};
 
-  suggestions.sort((a, b) {
+  for (final recipe in localRecipes) {
+    if (matchesCategory(recipe) && matchesLocalQuery(recipe)) {
+      if (seenIds.add(recipe.id)) {
+        combined.add(recipe);
+      }
+    }
+  }
+
+  // Remote results were already fetched for the active query/category; keep category
+  // alignment for 'Rápidas' and deduplicate against local/saved recipes.
+  for (final recipe in remoteState.recipes) {
+    final passesRemoteCategory =
+        filter.selectedCategory == 'Todas' ||
+        (filter.selectedCategory == 'Rápidas'
+            ? recipe.totalTimeMinutes <= 25
+            : true);
+    if (passesRemoteCategory && seenIds.add(recipe.id)) {
+      combined.add(recipe);
+    }
+  }
+
+  if (pantryItems.isEmpty) {
+    final shuffled = List<Recipe>.from(combined)..shuffle(Random(shuffleSeed));
+    return ExploreRecipeSections(
+      pantryMatching: const [],
+      otherRecipes: shuffled
+          .map(
+            (recipe) => ExploreRecipeSuggestion(
+              recipe: recipe,
+              pantryMatchCount: 0,
+            ),
+          )
+          .toList(),
+      hasPantryItems: false,
+    );
+  }
+
+  final matching = <ExploreRecipeSuggestion>[];
+  final others = <ExploreRecipeSuggestion>[];
+
+  for (final recipe in combined) {
+    final count = countRecipePantryMatches(recipe, pantryItems);
+    final suggestion = ExploreRecipeSuggestion(
+      recipe: recipe,
+      pantryMatchCount: count,
+    );
+    if (count > 0) {
+      matching.add(suggestion);
+    } else {
+      others.add(suggestion);
+    }
+  }
+
+  matching.sort((a, b) {
     final byMatches = b.pantryMatchCount.compareTo(a.pantryMatchCount);
     if (byMatches != 0) return byMatches;
     return a.recipe.totalTimeMinutes.compareTo(b.recipe.totalTimeMinutes);
   });
 
-  return suggestions;
+  return ExploreRecipeSections(
+    pantryMatching: matching,
+    otherRecipes: others,
+    hasPantryItems: true,
+  );
 });

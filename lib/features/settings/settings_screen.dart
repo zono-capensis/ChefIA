@@ -164,7 +164,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   title: const Text('ChefIA'),
                   subtitle: const Text(
-                    'Fase 2 · Motor de Cocina Offline',
+                    'Fase 3 · Buscador en línea y cocina offline',
                   ),
                   trailing: Text(
                     'v1.0.0',

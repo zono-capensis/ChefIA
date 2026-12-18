@@ -24,6 +24,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     _searchController = TextEditingController(
       text: ref.read(exploreFilterProvider).query,
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(exploreRemoteProvider.notifier).loadInitialIfNeeded();
+    });
   }
 
   @override
@@ -35,6 +39,108 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   void _clearFilters() {
     _searchController.clear();
     ref.read(exploreFilterProvider.notifier).reset();
+    ref.read(exploreRemoteProvider.notifier).fetchNow();
+  }
+
+  Future<void> _openPantry() async {
+    final previousCount = ref.read(pantryProvider).length;
+    final previousSnapshot = List<String>.from(ref.read(pantryProvider));
+    await context.push('/pantry');
+    if (!mounted) return;
+    final current = ref.read(pantryProvider);
+    final changed =
+        current.length != previousCount ||
+        !_listEquals(previousSnapshot, current);
+    if (changed) {
+      ref.read(exploreRemoteProvider.notifier).fetchNow();
+    }
+  }
+
+  bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  Widget _buildRecipeSliver({
+    required List<ExploreRecipeSuggestion> items,
+    required Set<String> savedIds,
+    required String sectionKey,
+  }) {
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      sliver: SliverLayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.crossAxisExtent;
+          final crossAxisCount = width >= 900
+              ? 3
+              : width >= 600
+              ? 2
+              : 1;
+
+          if (crossAxisCount == 1) {
+            return SliverList.separated(
+              itemCount: items.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 16),
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final recipe = item.recipe;
+                final isSaved = savedIds.contains(recipe.id);
+                final heroTag = 'explore-$sectionKey-${recipe.id}';
+                return RecipeCard(
+                  recipe: recipe,
+                  isSaved: isSaved,
+                  heroTag: heroTag,
+                  pantryMatchCount: item.pantryMatchCount,
+                  onTap: () => context.push(
+                    '/recipe/${recipe.id}',
+                    extra: heroTag,
+                  ),
+                  onToggleSave: () {
+                    ref
+                        .read(savedRecipeIdsProvider.notifier)
+                        .toggleRecipe(recipe);
+                  },
+                );
+              },
+            );
+          }
+
+          return SliverGrid.builder(
+            itemCount: items.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 16,
+              childAspectRatio: 0.86,
+            ),
+            itemBuilder: (context, index) {
+              final item = items[index];
+              final recipe = item.recipe;
+              final isSaved = savedIds.contains(recipe.id);
+              final heroTag = 'explore-$sectionKey-${recipe.id}';
+              return RecipeCard(
+                recipe: recipe,
+                isSaved: isSaved,
+                heroTag: heroTag,
+                pantryMatchCount: item.pantryMatchCount,
+                onTap: () => context.push(
+                  '/recipe/${recipe.id}',
+                  extra: heroTag,
+                ),
+                onToggleSave: () {
+                  ref
+                      .read(savedRecipeIdsProvider.notifier)
+                      .toggleRecipe(recipe);
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -42,13 +148,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final filter = ref.watch(exploreFilterProvider);
-    final suggestions = ref.watch(exploreSuggestionsProvider);
+    final remoteState = ref.watch(exploreRemoteProvider);
+    final sections = ref.watch(exploreSectionsProvider);
     final savedIds = ref.watch(savedRecipeIdsProvider);
     final pantryItems = ref.watch(pantryProvider);
-    final hasPantryItems = pantryItems.isNotEmpty;
-    final matchingCount = suggestions
-        .where((item) => item.pantryMatchCount > 0)
-        .length;
+    final hasPantryItems = sections.hasPantryItems;
 
     return Scaffold(
       body: CustomScrollView(
@@ -126,7 +230,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         ? colorScheme.secondary.withValues(alpha: 0.4)
                         : colorScheme.outlineVariant,
                   ),
-                  onPressed: () => context.push('/pantry'),
+                  onPressed: _openPantry,
                 ),
               ),
             ],
@@ -138,10 +242,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 controller: _searchController,
                 onChanged: (value) {
                   ref.read(exploreFilterProvider.notifier).setQuery(value);
+                  ref
+                      .read(exploreRemoteProvider.notifier)
+                      .scheduleDebouncedSearch();
+                },
+                onSubmitted: (_) {
+                  ref.read(exploreRemoteProvider.notifier).fetchNow();
                 },
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Buscar recetas, ingredientes o plataformas...',
+                  hintText: 'Buscar recetas en línea o ingredientes...',
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: filter.query.isNotEmpty
                       ? IconButton(
@@ -151,6 +261,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                             ref
                                 .read(exploreFilterProvider.notifier)
                                 .setQuery('');
+                            ref.read(exploreRemoteProvider.notifier).fetchNow();
                           },
                           icon: const Icon(Icons.close_rounded),
                         )
@@ -181,67 +292,62 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       ref
                           .read(exploreFilterProvider.notifier)
                           .setCategory(category);
+                      ref.read(exploreRemoteProvider.notifier).fetchNow();
                     },
                   );
                 },
               ),
             ),
           ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          hasPantryItems
-                              ? (filter.selectedCategory == 'Todas'
-                                    ? 'Sugeridas para tu despensa'
-                                    : '${filter.selectedCategory} · tu despensa')
-                              : (filter.selectedCategory == 'Todas'
-                                    ? 'Descubre recetas'
-                                    : filter.selectedCategory),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (hasPantryItems)
-                          Text(
-                            matchingCount > 0
-                                ? '$matchingCount ${matchingCount == 1 ? 'receta coincide' : 'recetas coinciden'} con tus ingredientes'
-                                : 'Sin coincidencias directas; mostrando todas',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
+          if (remoteState.isLoading)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        minHeight: 3,
+                        backgroundColor: colorScheme.surfaceContainerHigh,
+                      ),
                     ),
-                  ),
-                  if (!hasPantryItems && suggestions.length > 1)
-                    TextButton.icon(
-                      onPressed: () {
-                        ref
-                            .read(exploreShuffleSeedProvider.notifier)
-                            .reshuffle();
-                      },
-                      icon: const Icon(Icons.shuffle_rounded, size: 18),
-                      label: const Text('Mezclar'),
-                    )
-                  else
+                    const SizedBox(height: 6),
                     Text(
-                      '${suggestions.length} ${suggestions.length == 1 ? 'receta' : 'recetas'}',
-                      style: theme.textTheme.labelMedium?.copyWith(
+                      'Buscando recetas en línea...',
+                      style: theme.textTheme.labelSmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          if (suggestions.isEmpty)
+          if (remoteState.errorMessage != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: _OfflineErrorBanner(
+                  message: remoteState.errorMessage!,
+                  isNetworkError: remoteState.isNetworkError,
+                  onRetry: () {
+                    ref.read(exploreRemoteProvider.notifier).fetchNow();
+                  },
+                ),
+              ),
+            ),
+          if (sections.isEmpty && remoteState.isLoading)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              sliver: SliverList.separated(
+                itemCount: 2,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 16),
+                itemBuilder: (context, index) => const _RecipeCardSkeleton(),
+              ),
+            )
+          else if (sections.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
@@ -284,80 +390,306 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 ),
               ),
             )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              sliver: SliverLayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.crossAxisExtent;
-                  final crossAxisCount = width >= 900
-                      ? 3
-                      : width >= 600
-                      ? 2
-                      : 1;
-
-                  if (crossAxisCount == 1) {
-                    return SliverList.separated(
-                      itemCount: suggestions.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 16),
-                      itemBuilder: (context, index) {
-                        final item = suggestions[index];
-                        final recipe = item.recipe;
-                        final isSaved = savedIds.contains(recipe.id);
-                        final heroTag = 'explore-${recipe.id}';
-                        return RecipeCard(
-                          recipe: recipe,
-                          isSaved: isSaved,
-                          heroTag: heroTag,
-                          pantryMatchCount: item.pantryMatchCount,
-                          onTap: () => context.push(
-                            '/recipe/${recipe.id}',
-                            extra: heroTag,
-                          ),
-                          onToggleSave: () {
-                            ref
-                                .read(savedRecipeIdsProvider.notifier)
-                                .toggle(recipe.id);
-                          },
-                        );
-                      },
-                    );
-                  }
-
-                  return SliverGrid.builder(
-                    itemCount: suggestions.length,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: crossAxisCount,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 16,
-                      childAspectRatio: 0.86,
-                    ),
-                    itemBuilder: (context, index) {
-                      final item = suggestions[index];
-                      final recipe = item.recipe;
-                      final isSaved = savedIds.contains(recipe.id);
-                      final heroTag = 'explore-${recipe.id}';
-                      return RecipeCard(
-                        recipe: recipe,
-                        isSaved: isSaved,
-                        heroTag: heroTag,
-                        pantryMatchCount: item.pantryMatchCount,
-                        onTap: () => context.push(
-                          '/recipe/${recipe.id}',
-                          extra: heroTag,
-                        ),
-                        onToggleSave: () {
-                          ref
-                              .read(savedRecipeIdsProvider.notifier)
-                              .toggle(recipe.id);
-                        },
-                      );
-                    },
-                  );
-                },
+          else if (hasPantryItems) ...[
+            // Section A: "Con tus ingredientes"
+            SliverToBoxAdapter(
+              child: _SectionBannerHeader(
+                icon: Icons.kitchen_rounded,
+                title: 'Con tus ingredientes',
+                subtitle: sections.pantryMatching.isNotEmpty
+                    ? 'Ordenadas por mayor número de coincidencias con tu despensa'
+                    : 'Ninguna receta de esta vista coincide aún con tu despensa',
+                count: sections.pantryMatching.length,
+                accentColor: colorScheme.secondary,
               ),
             ),
+            if (sections.pantryMatching.isNotEmpty)
+              _buildRecipeSliver(
+                items: sections.pantryMatching,
+                savedIds: savedIds,
+                sectionKey: 'pantry',
+              ),
+
+            // Clear visual separator + Section B: "Otras recetas para descubrir"
+            if (sections.otherRecipes.isNotEmpty) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Row(
+                    children: [
+                      const Expanded(child: Divider()),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          'Más inspiración',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ),
+                      const Expanded(child: Divider()),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: _SectionBannerHeader(
+                  icon: Icons.explore_outlined,
+                  title: 'Otras recetas para descubrir',
+                  subtitle: 'Sin coincidencias directas con tu despensa',
+                  count: sections.otherRecipes.length,
+                  accentColor: colorScheme.primary,
+                ),
+              ),
+              _buildRecipeSliver(
+                items: sections.otherRecipes,
+                savedIds: savedIds,
+                sectionKey: 'other',
+              ),
+            ],
+          ] else ...[
+            // Empty pantry: random shuffled order without separator
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        filter.selectedCategory == 'Todas'
+                            ? 'Descubre recetas'
+                            : filter.selectedCategory,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (sections.otherRecipes.length > 1)
+                      TextButton.icon(
+                        onPressed: () {
+                          ref
+                              .read(exploreShuffleSeedProvider.notifier)
+                              .reshuffle();
+                        },
+                        icon: const Icon(Icons.shuffle_rounded, size: 18),
+                        label: const Text('Mezclar'),
+                      )
+                    else
+                      Text(
+                        '${sections.otherRecipes.length} ${sections.otherRecipes.length == 1 ? 'receta' : 'recetas'}',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            _buildRecipeSliver(
+              items: sections.otherRecipes,
+              savedIds: savedIds,
+              sectionKey: 'discover',
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionBannerHeader extends StatelessWidget {
+  const _SectionBannerHeader({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.count,
+    required this.accentColor,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final int count;
+  final Color accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 18, color: accentColor),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '$count',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OfflineErrorBanner extends StatelessWidget {
+  const _OfflineErrorBanner({
+    required this.message,
+    required this.isNetworkError,
+    required this.onRetry,
+  });
+
+  final String message;
+  final bool isNetworkError;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      color: colorScheme.errorContainer.withValues(alpha: 0.55),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Icon(
+              isNetworkError
+                  ? Icons.wifi_off_rounded
+                  : Icons.cloud_off_rounded,
+              color: colorScheme.onErrorContainer,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onErrorContainer,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.tonal(
+              onPressed: onRetry,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+              child: const Text('Reintentar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecipeCardSkeleton extends StatelessWidget {
+  const _RecipeCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final boxColor = colorScheme.surfaceContainerHigh;
+
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 16 / 10,
+            child: Container(color: boxColor),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 18,
+                  width: 220,
+                  decoration: BoxDecoration(
+                    color: boxColor,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 13,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: boxColor.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Container(
+                      height: 14,
+                      width: 64,
+                      decoration: BoxDecoration(
+                        color: boxColor.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      height: 14,
+                      width: 78,
+                      decoration: BoxDecoration(
+                        color: boxColor.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

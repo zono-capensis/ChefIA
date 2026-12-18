@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/models.dart';
 import '../../core/services/local_storage_service.dart';
 import '../../core/utils/text_normalizer.dart';
+import '../explore/data/recipe_api_mapper.dart';
 
 /// Quick-pick staple ingredients shown in Mi Despensa (display label in Spanish).
 const List<String> commonPantryStaples = [
@@ -56,15 +57,27 @@ String formatPantryItemLabel(String normalizedItem) {
   return TextNormalizer.formatDisplayLabel(normalizedItem);
 }
 
-/// Checks if a single recipe ingredient is matched by any item in [pantryItems].
+/// Checks if a single recipe ingredient is matched by any item in [pantryItems]
+/// (supports both Spanish and English culinary equivalents for remote APIs).
 bool isIngredientInPantry(String ingredientName, List<String> pantryItems) {
   if (pantryItems.isEmpty) return false;
-  return pantryItems.any(
-    (pantryItem) => TextNormalizer.ingredientMatchesPantryItem(
+  return pantryItems.any((pantryItem) {
+    if (TextNormalizer.ingredientMatchesPantryItem(
       ingredientName: ingredientName,
       pantryItem: pantryItem,
-    ),
-  );
+    )) {
+      return true;
+    }
+    final englishEquivalent = RecipeApiMapper.spanishToEnglishTerms[pantryItem];
+    if (englishEquivalent != null &&
+        TextNormalizer.ingredientMatchesPantryItem(
+          ingredientName: ingredientName,
+          pantryItem: englishEquivalent,
+        )) {
+      return true;
+    }
+    return false;
+  });
 }
 
 /// Returns how many ingredients in [recipe] the user already has in [pantryItems].

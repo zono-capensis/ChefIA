@@ -73,7 +73,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     }
 
     void toggleSave() {
-      ref.read(savedRecipeIdsProvider.notifier).toggle(recipe.id);
+      ref.read(savedRecipeIdsProvider.notifier).toggleRecipe(recipe);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
