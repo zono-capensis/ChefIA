@@ -24,7 +24,7 @@ from schemas import (
 )
 from services.unsplash import fetch_unsplash_photo
 
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_GENERATE_MODEL = "gemini-3.5-flash-lite"
 RETRY_BACKOFF_SECONDS: tuple[float, ...] = (1.0, 2.0, 4.0)
 
@@ -179,8 +179,7 @@ def _get_api_key_and_model() -> tuple[str, str]:
             "Falta configurar la variable de entorno GEMINI_API_KEY."
         )
     model_name = (
-        os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip()
-        or DEFAULT_GEMINI_MODEL
+        os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
     )
     return api_key, model_name
 
@@ -236,9 +235,7 @@ def parse_recipe_with_gemini(metadata: ExtractedVideoMetadata) -> RecipeSchema:
         cookTimeMinutes=extraction.cookTimeMinutes,
         category=extraction.category,
         ingredients=extraction.ingredients,
-        instructions=[
-            step.strip() for step in extraction.instructions if step.strip()
-        ],
+        instructions=[step.strip() for step in extraction.instructions if step.strip()],
         nutrition=extraction.nutrition,
     )
 
@@ -325,7 +322,7 @@ def generate_recipe_with_gemini(
             )
 
     prompt = (
-        f"Genera una receta completa y auténtica en español para la búsqueda: \"{query.strip()}\"."
+        f'Genera una receta completa y auténtica en español para la búsqueda: "{query.strip()}".'
         f"{pantry_note}\n"
         "Devuelve estrictamente el esquema JSON solicitado con ingredientes en tazas/cdas y g/ml, "
         "pasos claros y tabla nutricional por porción."
@@ -364,7 +361,9 @@ def generate_recipe_with_gemini(
     slug = re.sub(r"[^a-z0-9]+", "_", query.strip().lower()).strip("_")[:28] or "receta"
     recipe_id = f"ai_{slug}_{uuid.uuid4().hex[:6]}"
 
-    image_query = (extraction.imageQuery or "").strip() or f"{extraction.title.strip()} food"
+    image_query = (
+        extraction.imageQuery or ""
+    ).strip() or f"{extraction.title.strip()} food"
     unsplash_photo = fetch_unsplash_photo(image_query)
 
     return RecipeSchema(
@@ -382,9 +381,7 @@ def generate_recipe_with_gemini(
         cookTimeMinutes=extraction.cookTimeMinutes,
         category=extraction.category,
         ingredients=extraction.ingredients,
-        instructions=[
-            step.strip() for step in extraction.instructions if step.strip()
-        ],
+        instructions=[step.strip() for step in extraction.instructions if step.strip()],
         nutrition=extraction.nutrition,
     )
 
@@ -539,9 +536,7 @@ def _build_user_prompt(metadata: ExtractedVideoMetadata) -> str:
 
     if metadata.transcript:
         lang_note = (
-            f" ({metadata.transcript_language})"
-            if metadata.transcript_language
-            else ""
+            f" ({metadata.transcript_language})" if metadata.transcript_language else ""
         )
         sections.append(
             f"Subtítulos / transcripción{lang_note}:\n{metadata.transcript}"
