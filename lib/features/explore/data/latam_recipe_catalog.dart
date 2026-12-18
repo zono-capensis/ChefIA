@@ -1,11 +1,33 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/models/models.dart';
 import '../../../core/utils/text_normalizer.dart';
 import '../../pantry/pantry_provider.dart';
+
+/// Top-level isolate worker that decodes and validates the bundled 200-recipe JSON
+/// off the main UI thread via `compute(...)`.
+List<Recipe> _parseLatamRecipesIsolate(String rawJson) {
+  final decoded = jsonDecode(rawJson);
+  if (decoded is! List) return const [];
+
+  final parsed = <Recipe>[];
+  final seenIds = <String>{};
+  for (final item in decoded.whereType<Map<String, dynamic>>()) {
+    final recipe = Recipe.fromJson(item);
+    if (recipe.id.isNotEmpty &&
+        recipe.title.isNotEmpty &&
+        recipe.ingredients.isNotEmpty &&
+        recipe.instructions.length >= 3 &&
+        seenIds.add(recipe.id)) {
+      parsed.add(recipe);
+    }
+  }
+  return parsed;
+}
 
 /// Lazy-loaded in-memory catalog backed by `assets/recipes/latam_recipes.json`.
 /// Loads the JSON asset at most once and provides fast accent-insensitive search
@@ -34,24 +56,7 @@ class LatamRecipeCatalog {
   Future<List<Recipe>> _loadInternal() async {
     try {
       final raw = await (bundle ?? rootBundle).loadString(assetPath);
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) {
-        _cached = const [];
-        return _cached!;
-      }
-
-      final parsed = <Recipe>[];
-      final seenIds = <String>{};
-      for (final item in decoded.whereType<Map<String, dynamic>>()) {
-        final recipe = Recipe.fromJson(item);
-        if (recipe.id.isNotEmpty &&
-            recipe.title.isNotEmpty &&
-            recipe.ingredients.isNotEmpty &&
-            recipe.instructions.length >= 3 &&
-            seenIds.add(recipe.id)) {
-          parsed.add(recipe);
-        }
-      }
+      final parsed = await compute(_parseLatamRecipesIsolate, raw);
       _cached = List<Recipe>.unmodifiable(parsed);
       return _cached!;
     } catch (_) {

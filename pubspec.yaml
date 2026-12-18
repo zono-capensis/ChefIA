@@ -54,6 +54,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -67,6 +68,22 @@ flutter_launcher_icons:
   adaptive_icon_foreground: "assets/icon/app_icon.png"
   remove_alpha_ios: true
 
+flutter_native_splash:
+  color: "#C85A28"
+  color_dark: "#C85A28"
+  image: assets/icon/app_icon.png
+  image_dark: assets/icon/app_icon.png
+  android: true
+  ios: true
+  web: false
+  android_12:
+    color: "#C85A28"
+    color_dark: "#C85A28"
+    image: assets/icon/app_icon.png
+    image_dark: assets/icon/app_icon.png
+    icon_background_color: "#C85A28"
+    icon_background_color_dark: "#C85A28"
+
 flutter:
 
   # The following line ensures that the Material Icons font is
@@ -75,6 +92,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/icon/app_icon.png
     - assets/recipes/latam_recipes.json
 
   # To add assets to your application, add an assets section, like this:

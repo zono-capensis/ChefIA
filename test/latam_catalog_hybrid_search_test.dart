@@ -1,12 +1,45 @@
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:chef_ia/core/models/models.dart';
 import 'package:chef_ia/features/explore/data/latam_recipe_catalog.dart';
+import 'package:chef_ia/features/explore/data/recipe_search_repository.dart';
 import 'package:chef_ia/features/explore/data/remote_recipe_repository.dart';
+import 'package:chef_ia/features/explore/explore_providers.dart';
+import 'package:chef_ia/features/splash/app_bootstrap.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _StubAssetBundle extends CachingAssetBundle {
+  _StubAssetBundle(this.jsonPayload);
+
+  final String jsonPayload;
+
+  @override
+  Future<ByteData> load(String key) async => ByteData(0);
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) async =>
+      jsonPayload;
+}
+
+class _EmptySearchRepo implements RecipeSearchRepository {
+  @override
+  Future<Recipe?> getRecipeById(String id) async => null;
+
+  @override
+  Future<List<Recipe>> getRandomRecipes({int limit = 10}) async => const [];
+
+  @override
+  Future<List<Recipe>> searchRecipes({
+    String? query,
+    String? category,
+    List<String>? pantryIngredients,
+    int page = 1,
+  }) async => const [];
+}
 
 class _StubAdapter implements HttpClientAdapter {
   _StubAdapter(this.handler);
@@ -241,5 +274,48 @@ void main() {
       final offlineDiscover = await repo.getRandomRecipes(limit: 4);
       expect(offlineDiscover.length, 2);
     });
+  });
+
+  group('Startup & isolate loading', () {
+    test('LatamRecipeCatalog parses JSON off the UI thread via compute()', () async {
+      final rawJson = jsonEncode(
+        _sampleLatamRecipes.map((r) => r.toJson()).toList(),
+      );
+      final catalog = LatamRecipeCatalog(bundle: _StubAssetBundle(rawJson));
+      final loaded = await catalog.loadAll();
+      expect(loaded.length, 2);
+      expect(loaded.first.title, 'Ajiaco santafereño');
+    });
+
+    testWidgets(
+      'ChefIaBootstrapApp renders animated splash immediately then transitions to Explore',
+      (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+
+        await tester.pumpWidget(
+          ChefIaBootstrapApp(
+            prefsLoader: () async => prefs,
+            minSplashDuration: const Duration(milliseconds: 300),
+            extraOverrides: [
+              recipeSearchRepositoryProvider.overrideWithValue(
+                _EmptySearchRepo(),
+              ),
+            ],
+          ),
+        );
+
+        // Immediately shows animated splash on frame 0 without blocking main().
+        expect(find.byType(ChefIaSplashView), findsOneWidget);
+        expect(find.text('ChefIA'), findsOneWidget);
+        expect(find.text('Tu cocina inteligente'), findsOneWidget);
+
+        // After bootstrap completes, smoothly transitions into Explorar.
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(ChefIaSplashView), findsNothing);
+        expect(find.text('¿Qué vamos a cocinar hoy?'), findsOneWidget);
+      },
+    );
   });
 }
