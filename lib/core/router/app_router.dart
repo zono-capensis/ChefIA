@@ -13,7 +13,7 @@ import 'main_shell.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
-/// Application GoRouter with a 4-branch StatefulShellRoute and root recipe detail route.
+/// Application GoRouter with a 5-branch StatefulShellRoute and root detail/shopping routes.
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
@@ -54,6 +54,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: '/pantry',
+                name: 'pantry',
+                builder: (context, state) => const PantryScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: '/settings',
                 name: 'settings',
                 builder: (context, state) => const SettingsScreen(),
@@ -71,12 +80,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final heroTag = state.extra is String ? state.extra as String : null;
           return RecipeDetailScreen(recipeId: id, heroTag: heroTag);
         },
-      ),
-      GoRoute(
-        parentNavigatorKey: _rootNavigatorKey,
-        path: '/pantry',
-        name: 'pantry',
-        builder: (context, state) => const PantryScreen(),
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,

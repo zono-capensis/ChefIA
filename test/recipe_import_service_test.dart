@@ -364,8 +364,8 @@ void main() {
       await tester.tap(find.text('Guardar en Mis Recetas'));
       await tester.pump();
 
-      // Verify edited recipe is persisted and visible in Mis Recetas.
-      await tester.tap(find.text('Mis Recetas'));
+      // Verify edited recipe is persisted and visible in Mis recetas.
+      await tester.tap(find.text('Mis recetas'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Pollo al Limón de la Casa'), findsOneWidget);

@@ -42,26 +42,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     ref.read(exploreRemoteProvider.notifier).fetchNow();
   }
 
-  Future<void> _openPantry() async {
-    final previousCount = ref.read(pantryProvider).length;
-    final previousSnapshot = List<String>.from(ref.read(pantryProvider));
-    await context.push('/pantry');
-    if (!mounted) return;
-    final current = ref.read(pantryProvider);
-    final changed =
-        current.length != previousCount ||
-        !_listEquals(previousSnapshot, current);
-    if (changed) {
-      ref.read(exploreRemoteProvider.notifier).fetchNow();
-    }
-  }
-
-  bool _listEquals(List<String> a, List<String> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
+  void _openPantry() {
+    context.go('/pantry');
   }
 
   Widget _buildRecipeSliver({
@@ -153,6 +135,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final savedIds = ref.watch(savedRecipeIdsProvider);
     final pantryItems = ref.watch(pantryProvider);
     final hasPantryItems = sections.hasPantryItems;
+
+    // Refresh remote suggestions automatically when Mi despensa changes from its tab.
+    ref.listen<List<String>>(pantryProvider, (previous, next) {
+      if (previous != null && previous != next) {
+        ref.read(exploreRemoteProvider.notifier).scheduleDebouncedSearch();
+      }
+    });
 
     return Scaffold(
       body: CustomScrollView(

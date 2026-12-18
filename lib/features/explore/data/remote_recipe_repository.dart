@@ -140,6 +140,7 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
         return list
             .whereType<Map<String, dynamic>>()
             .map(_mapper.fromSpoonacular)
+            .whereType<Recipe>()
             .toList();
       } on DioException catch (e) {
         if (_shouldFallbackFromSpoonacular(e)) {
@@ -162,6 +163,7 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
       final recipes = rawMeals
           .whereType<Map<String, dynamic>>()
           .map(_mapper.fromTheMealDb)
+          .whereType<Recipe>()
           .toList();
       recipes.shuffle(_random);
       return recipes.take(limit).toList();
@@ -218,6 +220,7 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
     return results
         .whereType<Map<String, dynamic>>()
         .map(_mapper.fromSpoonacular)
+        .whereType<Recipe>()
         .toList();
   }
 
@@ -299,8 +302,9 @@ class RemoteRecipeRepository implements RecipeSearchRepository {
     final rawMeals = response.data?['meals'] as List<dynamic>? ?? const [];
     return rawMeals
         .whereType<Map<String, dynamic>>()
-        .take(12)
         .map(_mapper.fromTheMealDb)
+        .whereType<Recipe>()
+        .take(12)
         .toList();
   }
 
