@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,13 +41,25 @@ class SettingsNotifier extends Notifier<AppSettings> {
   AppSettings build() {
     final storage = ref.watch(localStorageServiceProvider);
     final customUrl = storage.loadImportApiBaseUrl();
+    final hasMigrated = storage.hasMigratedProdBackendUrl();
+    final resolved = ApiConfig.resolveStartupBaseUrl(
+      storedUrl: customUrl,
+      isReleaseMode: kReleaseMode,
+      hasMigratedProdUrl: hasMigrated,
+    );
+
+    if (resolved.wasMigrated) {
+      storage.saveImportApiBaseUrl(resolved.url);
+      storage.markMigratedProdBackendUrl();
+    } else if (!hasMigrated) {
+      storage.markMigratedProdBackendUrl();
+    }
+
     return AppSettings(
       themeMode: storage.loadThemeMode(),
       defaultUnit: storage.loadDefaultUnit(),
-      importApiBaseUrl: customUrl != null
-          ? ApiConfig.normalizeBaseUrl(customUrl)
-          : ApiConfig.normalizeBaseUrl(ApiConfig.defaultImportApiBaseUrl),
-      hasCustomImportApiUrl: customUrl != null,
+      importApiBaseUrl: resolved.url,
+      hasCustomImportApiUrl: resolved.isCustom,
     );
   }
 
@@ -67,9 +80,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
       return;
     }
     final normalized = ApiConfig.normalizeBaseUrl(trimmed);
+    final defaultUrl = ApiConfig.normalizeBaseUrl(
+      ApiConfig.defaultImportApiBaseUrl,
+    );
     state = state.copyWith(
       importApiBaseUrl: normalized,
-      hasCustomImportApiUrl: true,
+      hasCustomImportApiUrl: normalized != defaultUrl,
     );
     ref.read(localStorageServiceProvider).saveImportApiBaseUrl(normalized);
   }

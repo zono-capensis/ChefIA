@@ -25,6 +25,7 @@ class LocalStorageService {
   static const _themeModeKey = 'chefia_theme_mode_v1';
   static const _defaultUnitKey = 'chefia_default_unit_v1';
   static const _importApiBaseUrlKey = 'chefia_import_api_base_url_v1';
+  static const _migratedProdBackendUrlKey = 'chefia_migrated_prod_url_v1';
   static const _shoppingListKey = 'chefia_shopping_list_v1';
 
   // --- Saved/Favorite Recipe IDs ---
@@ -118,6 +119,14 @@ class LocalStorageService {
     } else {
       await _prefs.setString(_importApiBaseUrlKey, cleaned);
     }
+  }
+
+  bool hasMigratedProdBackendUrl() {
+    return _prefs.getBool(_migratedProdBackendUrlKey) ?? false;
+  }
+
+  Future<void> markMigratedProdBackendUrl() async {
+    await _prefs.setBool(_migratedProdBackendUrlKey, true);
   }
 
   // --- Shopping List ---

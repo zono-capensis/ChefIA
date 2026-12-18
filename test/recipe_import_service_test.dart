@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:chef_ia/core/constants/api_config.dart';
 import 'package:chef_ia/core/models/models.dart';
+import 'package:chef_ia/core/providers/settings_provider.dart';
 import 'package:chef_ia/core/services/local_storage_service.dart';
 import 'package:chef_ia/core/services/share_intent_service.dart';
 import 'package:chef_ia/features/explore/data/recipe_search_repository.dart';
@@ -306,6 +307,45 @@ void main() {
       expect(generateReceiveTimeout?.inSeconds, greaterThanOrEqualTo(60));
       expect(adaptReceiveTimeout?.inSeconds, greaterThanOrEqualTo(60));
       expect(healthReceiveTimeout?.inSeconds, greaterThanOrEqualTo(60));
+    });
+
+    test('detects private local IPs and migrates stale URLs to Render production URL', () async {
+      expect(ApiConfig.isLocalPrivateUrl('http://192.168.20.115:8000'), isTrue);
+      expect(ApiConfig.isLocalPrivateUrl('http://10.0.2.2:8000'), isTrue);
+      expect(ApiConfig.isLocalPrivateUrl('http://127.0.0.1:8000'), isTrue);
+      expect(ApiConfig.isLocalPrivateUrl('http://localhost:8000'), isTrue);
+      expect(
+        ApiConfig.isLocalPrivateUrl('https://chefia-iodb.onrender.com'),
+        isFalse,
+      );
+
+      // In release mode, any stored local URL is always replaced by Render production URL.
+      final releaseResolved = ApiConfig.resolveStartupBaseUrl(
+        storedUrl: 'http://192.168.20.115:8000',
+        isReleaseMode: true,
+        hasMigratedProdUrl: true,
+      );
+      expect(releaseResolved.url, 'https://chefia-iodb.onrender.com');
+      expect(releaseResolved.wasMigrated, isTrue);
+
+      // On first launch after upgrading from an old local build, SettingsNotifier migrates
+      // and persists the Render production URL in SharedPreferences.
+      SharedPreferences.setMockInitialValues({
+        'chefia_import_api_base_url_v1': 'http://192.168.20.115:8000',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(container.dispose);
+
+      final settings = container.read(settingsProvider);
+      expect(settings.importApiBaseUrl, 'https://chefia-iodb.onrender.com');
+      expect(
+        prefs.getString('chefia_import_api_base_url_v1'),
+        'https://chefia-iodb.onrender.com',
+      );
+      expect(prefs.getBool('chefia_migrated_prod_url_v1'), isTrue);
     });
   });
 

@@ -301,6 +301,56 @@ void main() {
   );
 
   testWidgets(
+    'Explore also shows ChefIA generation card at end of results when matches exist',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final fakeGenerate = _FakeGenerateService(_aiAjiacoRecipe);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            recipeSearchRepositoryProvider.overrideWithValue(_EmptySearchRepo()),
+            recipeImportServiceProvider.overrideWithValue(fakeGenerate),
+          ],
+          child: const ChefIaApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Search for a term that matches existing mock recipes ("pollo").
+      await tester.enterText(find.byType(TextField).first, 'pollo');
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final footerTitle = find.text(
+        '¿No es lo que buscas? Generar receta con ChefIA para "pollo"',
+      );
+      await tester.scrollUntilVisible(
+        footerTitle,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
+      expect(footerTitle, findsOneWidget);
+
+      final generateBtn = find.text(
+        'Generar receta con ChefIA para "pollo"',
+      );
+      await tester.ensureVisible(generateBtn);
+      await tester.tap(generateBtn);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(fakeGenerate.lastGeneratedQuery, 'pollo');
+      expect(find.byType(RecipeDetailScreen), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'Removing a favorite in Mis recetas shows a short 2s SnackBar that auto-dismisses',
     (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});

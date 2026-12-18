@@ -44,9 +44,23 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   }
 
   Future<void> _generateWithAi(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.length < 2) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            duration: Duration(seconds: 2),
+            content: Text(
+              'Escribe al menos 2 caracteres para generar una receta con ChefIA.',
+            ),
+          ),
+        );
+      return;
+    }
     final generated = await ref
         .read(exploreRemoteProvider.notifier)
-        .generateRecipeForQuery(query);
+        .generateRecipeForQuery(trimmed);
     if (!mounted || generated == null) return;
     context.push('/recipe/${generated.id}');
   }
@@ -569,7 +583,113 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               sectionKey: 'discover',
             ),
           ],
+          if (!sections.isEmpty && filter.query.trim().isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                child: _GenerateRecipeFooterCard(
+                  query: filter.query.trim(),
+                  isGenerating: remoteState.isGeneratingAi,
+                  errorMessage: remoteState.generateError,
+                  onGenerate: () => _generateWithAi(filter.query.trim()),
+                ),
+              ),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _GenerateRecipeFooterCard extends StatelessWidget {
+  const _GenerateRecipeFooterCard({
+    required this.query,
+    required this.isGenerating,
+    required this.errorMessage,
+    required this.onGenerate,
+  });
+
+  final String query;
+  final bool isGenerating;
+  final String? errorMessage;
+  final VoidCallback onGenerate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      color: colorScheme.primaryContainer.withValues(alpha: 0.42),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: colorScheme.primary.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 20,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '¿No es lo que buscas? Generar receta con ChefIA para "$query"',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (errorMessage != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                errorMessage!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.error,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: isGenerating ? null : onGenerate,
+              icon: isGenerating
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: colorScheme.onPrimary,
+                      ),
+                    )
+                  : const Icon(Icons.auto_awesome_rounded, size: 18),
+              label: Text(
+                isGenerating
+                    ? 'Generando receta con ChefIA...'
+                    : 'Generar receta con ChefIA para "$query"',
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

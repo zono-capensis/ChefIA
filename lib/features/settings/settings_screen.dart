@@ -324,11 +324,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           _testingConnection ? 'Probando...' : 'Probar',
                         ),
                       ),
-                      if (settings.hasCustomImportApiUrl)
-                        TextButton(
-                          onPressed: _resetServerUrl,
-                          child: const Text('Restablecer'),
-                        ),
+                      TextButton(
+                        onPressed: _resetServerUrl,
+                        child: const Text('Restablecer'),
+                      ),
                     ],
                   ),
                 ],
