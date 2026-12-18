@@ -32,11 +32,6 @@ class ImporterState {
     this.url = '',
     this.status = ImportStatus.idle,
     this.progressStep = ImportProgressStep.analyzingLink,
-    this.stage = 'connecting',
-    this.progress = 0.0,
-    this.etaSeconds = 0,
-    this.elapsedSeconds = 0,
-    this.statusMessage = '',
     this.detectedPlatform,
     this.draftRecipe,
     this.errorMessage,
@@ -48,11 +43,6 @@ class ImporterState {
   final String url;
   final ImportStatus status;
   final ImportProgressStep progressStep;
-  final String stage;
-  final double progress;
-  final int etaSeconds;
-  final int elapsedSeconds;
-  final String statusMessage;
   final SourcePlatform? detectedPlatform;
   final Recipe? draftRecipe;
   final String? errorMessage;
@@ -60,22 +50,10 @@ class ImporterState {
   final bool receivedFromShare;
   final bool savedNotice;
 
-  /// True when the request is taking longer than a quick Level 1 pass (cold start or multimodal).
-  bool get showSlowNotice =>
-      status == ImportStatus.loading &&
-      (elapsedSeconds >= 8 ||
-          stage == 'level2a_audio' ||
-          stage == 'level2b_video');
-
   ImporterState copyWith({
     String? url,
     ImportStatus? status,
     ImportProgressStep? progressStep,
-    String? stage,
-    double? progress,
-    int? etaSeconds,
-    int? elapsedSeconds,
-    String? statusMessage,
     SourcePlatform? detectedPlatform,
     bool clearPlatform = false,
     Recipe? draftRecipe,
@@ -90,11 +68,6 @@ class ImporterState {
       url: url ?? this.url,
       status: status ?? this.status,
       progressStep: progressStep ?? this.progressStep,
-      stage: stage ?? this.stage,
-      progress: progress ?? this.progress,
-      etaSeconds: etaSeconds ?? this.etaSeconds,
-      elapsedSeconds: elapsedSeconds ?? this.elapsedSeconds,
-      statusMessage: statusMessage ?? this.statusMessage,
       detectedPlatform: clearPlatform
           ? null
           : (detectedPlatform ?? this.detectedPlatform),
@@ -108,8 +81,8 @@ class ImporterState {
 }
 
 class ImporterNotifier extends Notifier<ImporterState> {
-  Timer? _countdownTimer;
-  StreamSubscription<ImportProgressEvent>? _importSubscription;
+  Timer? _step2Timer;
+  Timer? _step3Timer;
   int _activeRequestId = 0;
   bool _disposed = false;
 
@@ -118,7 +91,7 @@ class ImporterNotifier extends Notifier<ImporterState> {
     _disposed = false;
     ref.onDispose(() {
       _disposed = true;
-      _cancelActiveImport();
+      _cancelProgressTimers();
     });
     return const ImporterState();
   }
@@ -184,17 +157,12 @@ class ImporterNotifier extends Notifier<ImporterState> {
       return;
     }
 
-    _cancelActiveImport();
+    _cancelProgressTimers();
     final requestId = ++_activeRequestId;
 
     state = state.copyWith(
       status: ImportStatus.loading,
       progressStep: ImportProgressStep.analyzingLink,
-      stage: 'connecting',
-      progress: 0.1,
-      etaSeconds: 10,
-      elapsedSeconds: 0,
-      statusMessage: 'Conectando con ChefIA...',
       detectedPlatform: platform,
       clearError: true,
       clearDraft: true,
@@ -202,114 +170,62 @@ class ImporterNotifier extends Notifier<ImporterState> {
       savedNotice: false,
     );
 
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+    _step2Timer = Timer(const Duration(milliseconds: 1100), () {
       if (_disposed ||
           requestId != _activeRequestId ||
           state.status != ImportStatus.loading) {
         return;
       }
-      final nextEta = state.etaSeconds > 1 ? state.etaSeconds - 1 : 1;
-      state = state.copyWith(
-        etaSeconds: nextEta,
-        elapsedSeconds: state.elapsedSeconds + 1,
-      );
+      state = state.copyWith(progressStep: ImportProgressStep.extractingVideo);
+    });
+
+    _step3Timer = Timer(const Duration(milliseconds: 2800), () {
+      if (_disposed ||
+          requestId != _activeRequestId ||
+          state.status != ImportStatus.loading) {
+        return;
+      }
+      state = state.copyWith(progressStep: ImportProgressStep.parsingWithAi);
     });
 
     final baseUrl = ref.read(settingsProvider).importApiBaseUrl;
     final service = ref.read(recipeImportServiceProvider);
-    final doneCompleter = Completer<void>();
-    var completed = false;
 
-    void finish() {
-      if (!doneCompleter.isCompleted) {
-        doneCompleter.complete();
-      }
+    try {
+      final extracted = await service.extractRecipe(
+        baseUrl: baseUrl,
+        url: trimmed,
+      );
+
+      if (_disposed || requestId != _activeRequestId) return;
+      _cancelProgressTimers();
+
+      ref.read(remoteRecipesCacheProvider.notifier).putAll([extracted]);
+
+      state = state.copyWith(
+        status: ImportStatus.review,
+        draftRecipe: extracted,
+        clearError: true,
+        isConnectionError: false,
+      );
+    } on RecipeImportException catch (error) {
+      if (_disposed || requestId != _activeRequestId) return;
+      _cancelProgressTimers();
+      state = state.copyWith(
+        status: ImportStatus.error,
+        errorMessage: error.message,
+        isConnectionError: error.isConnectionError,
+      );
+    } catch (_) {
+      if (_disposed || requestId != _activeRequestId) return;
+      _cancelProgressTimers();
+      state = state.copyWith(
+        status: ImportStatus.error,
+        errorMessage:
+            'Ocurrió un error inesperado al importar la receta. Inténtalo nuevamente.',
+        isConnectionError: false,
+      );
     }
-
-    _importSubscription = service
-        .importRecipeStream(baseUrl: baseUrl, url: trimmed)
-        .listen(
-          (event) {
-            if (_disposed || requestId != _activeRequestId || completed) return;
-
-            if (event.isDone) {
-              completed = true;
-              final extracted = event.recipe!;
-              _cancelActiveImport();
-              ref.read(remoteRecipesCacheProvider.notifier).putAll([extracted]);
-              state = state.copyWith(
-                status: ImportStatus.review,
-                stage: 'done',
-                progress: 1.0,
-                etaSeconds: 0,
-                statusMessage: '¡Receta lista!',
-                draftRecipe: extracted,
-                clearError: true,
-                isConnectionError: false,
-              );
-              finish();
-              return;
-            }
-
-            state = state.copyWith(
-              stage: event.stage.isNotEmpty ? event.stage : state.stage,
-              progress: event.progress > 0 ? event.progress : state.progress,
-              etaSeconds: event.etaSeconds > 0 ? event.etaSeconds : 1,
-              statusMessage: event.message.isNotEmpty
-                  ? event.message
-                  : state.statusMessage,
-              progressStep: _mapStageToStep(event.stage),
-            );
-          },
-          onError: (Object error) {
-            if (_disposed || requestId != _activeRequestId || completed) return;
-            completed = true;
-            _cancelActiveImport();
-            if (error is RecipeImportException) {
-              state = state.copyWith(
-                status: ImportStatus.error,
-                errorMessage: error.message,
-                isConnectionError: error.isConnectionError,
-              );
-            } else {
-              state = state.copyWith(
-                status: ImportStatus.error,
-                errorMessage:
-                    'Ocurrió un error inesperado al importar la receta. Inténtalo nuevamente o pega la descripción manualmente.',
-                isConnectionError: false,
-              );
-            }
-            finish();
-          },
-          onDone: () {
-            if (_disposed || requestId != _activeRequestId || completed) {
-              finish();
-              return;
-            }
-            completed = true;
-            _cancelActiveImport();
-            state = state.copyWith(
-              status: ImportStatus.error,
-              errorMessage:
-                  'No recibimos la receta final del servidor. Inténtalo de nuevo o pega la descripción manualmente.',
-              isConnectionError: true,
-            );
-            finish();
-          },
-          cancelOnError: true,
-        );
-
-    await doneCompleter.future;
-  }
-
-  static ImportProgressStep _mapStageToStep(String stage) {
-    return switch (stage) {
-      'level1_meta' => ImportProgressStep.extractingVideo,
-      'level1_ai' ||
-      'level2a_audio' ||
-      'level2b_video' => ImportProgressStep.parsingWithAi,
-      _ => ImportProgressStep.analyzingLink,
-    };
   }
 
   /// Updates the editable draft recipe (title, servings, ingredients).
@@ -334,19 +250,16 @@ class ImporterNotifier extends Notifier<ImporterState> {
   }
 
   void reset() {
-    _cancelActiveImport();
+    _cancelProgressTimers();
     _activeRequestId++;
     state = const ImporterState();
   }
 
-  void _cancelActiveImport() {
-    _countdownTimer?.cancel();
-    _countdownTimer = null;
-    final sub = _importSubscription;
-    _importSubscription = null;
-    if (sub != null) {
-      unawaited(sub.cancel());
-    }
+  void _cancelProgressTimers() {
+    _step2Timer?.cancel();
+    _step2Timer = null;
+    _step3Timer?.cancel();
+    _step3Timer = null;
   }
 }
 

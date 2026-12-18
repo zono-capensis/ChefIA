@@ -54,20 +54,20 @@ class _EmptySearchRepo implements RecipeSearchRepository {
 }
 
 class _FakeImportService extends RecipeImportService {
-  _FakeImportService({required this.streamController});
+  _FakeImportService({required this.completer});
 
-  final StreamController<ImportProgressEvent> streamController;
+  final Completer<Recipe> completer;
   String? lastBaseUrl;
   String? lastUrl;
 
   @override
-  Stream<ImportProgressEvent> importRecipeStream({
+  Future<Recipe> extractRecipe({
     required String baseUrl,
     required String url,
-  }) {
+  }) async {
     lastBaseUrl = baseUrl;
     lastUrl = url;
-    return streamController.stream;
+    return completer.future;
   }
 
   @override
@@ -347,70 +347,15 @@ void main() {
       );
       expect(prefs.getBool('chefia_migrated_prod_url_v1'), isTrue);
     });
-
-    test('parses NDJSON progress events from POST /import-stream', () async {
-      final ndjson = [
-        jsonEncode({
-          'stage': 'level1_meta',
-          'progress': 0.2,
-          'eta_seconds': 8,
-          'message': 'Leyendo descripción y subtítulos...',
-        }),
-        jsonEncode({
-          'stage': 'level2a_audio',
-          'progress': 0.4,
-          'eta_seconds': 20,
-          'message': 'Sin texto suficiente. Escuchando audio del video...',
-        }),
-        jsonEncode({
-          'stage': 'done',
-          'progress': 1.0,
-          'eta_seconds': 0,
-          'message': '¡Receta lista!',
-          'recipe': _extractedRecipe.toJson(),
-        }),
-      ].join('\n');
-
-      final dio = Dio();
-      dio.httpClientAdapter = _StubAdapter((options) async {
-        expect(options.path, 'https://chefia-iodb.onrender.com/import-stream');
-        return ResponseBody.fromString(
-          '$ndjson\n',
-          200,
-          headers: {
-            Headers.contentTypeHeader: ['application/x-ndjson'],
-          },
-        );
-      });
-
-      final service = RecipeImportService(dio: dio);
-      final events = await service
-          .importRecipeStream(
-            baseUrl: 'https://chefia-iodb.onrender.com',
-            url: 'https://www.youtube.com/watch?v=demo123',
-          )
-          .toList();
-
-      expect(events.length, 3);
-      expect(events[0].stage, 'level1_meta');
-      expect(events[0].etaSeconds, 8);
-      expect(events[1].stage, 'level2a_audio');
-      expect(events[1].progress, 0.4);
-      expect(events[2].isDone, isTrue);
-      expect(events[2].recipe?.title, 'Pollo al Limón Express');
-    });
   });
 
   testWidgets(
-    'Importer streams live progress bar with ETA, editable preview, persists edited recipe, and uses Settings URL',
+    'Importer shows step-by-step progress, editable preview, persists edited recipe, and uses Settings URL',
     (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final streamController = StreamController<ImportProgressEvent>.broadcast();
-      addTearDown(streamController.close);
-      final fakeImportService = _FakeImportService(
-        streamController: streamController,
-      );
+      final completer = Completer<Recipe>();
+      final fakeImportService = _FakeImportService(completer: completer);
 
       await tester.pumpWidget(
         ProviderScope(
@@ -493,59 +438,25 @@ void main() {
       await tester.tap(importButton);
       await tester.pump();
 
-      // Emit Level 1 and Level 2A progress events and verify live bar + ETA + slow notice.
-      streamController.add(
-        const ImportProgressEvent(
-          stage: 'level1_meta',
-          progress: 0.2,
-          etaSeconds: 8,
-          message: 'Leyendo descripción y subtítulos...',
-        ),
-      );
-      await tester.pump();
+      // Step-by-step progress card renders while backend works.
       await tester.scrollUntilVisible(
-        find.text('Leyendo descripción y subtítulos...'),
+        find.text('Interpretando ingredientes y nutrición con IA...'),
         200,
         scrollable: importerScrollable,
       );
       await tester.pump();
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      expect(find.text('Tiempo estimado: ~8 s'), findsOneWidget);
+      expect(find.text('Analizando enlace...'), findsOneWidget);
+      expect(find.text('Extrayendo información del video...'), findsOneWidget);
+      expect(
+        find.text('Interpretando ingredientes y nutrición con IA...'),
+        findsOneWidget,
+      );
       expect(fakeImportService.lastBaseUrl, 'http://192.168.1.44:8000');
 
-      streamController.add(
-        const ImportProgressEvent(
-          stage: 'level2a_audio',
-          progress: 0.4,
-          etaSeconds: 20,
-          message: 'Sin texto suficiente. Escuchando audio del video...',
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(
-        find.text('Sin texto suficiente. Escuchando audio del video...'),
-        findsOneWidget,
-      );
-      expect(find.text('Tiempo estimado: ~19 s'), findsOneWidget);
-      expect(
-        find.textContaining('El servidor puede tardar un poco'),
-        findsOneWidget,
-      );
-
       // Complete extraction and verify editable preview.
-      streamController.add(
-        const ImportProgressEvent(
-          stage: 'done',
-          progress: 1.0,
-          etaSeconds: 0,
-          message: '¡Receta lista!',
-          recipe: _extractedRecipe,
-        ),
-      );
+      completer.complete(_extractedRecipe);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.byType(LinearProgressIndicator), findsNothing);
 
       final titleField = find.widgetWithText(TextField, 'Pollo al Limón Express');
       await tester.scrollUntilVisible(

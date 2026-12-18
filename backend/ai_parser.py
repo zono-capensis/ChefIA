@@ -5,23 +5,13 @@ import os
 import re
 import time
 import uuid
-from typing import Any, Callable, TypeVar
+from typing import Callable, TypeVar
 
 from google import genai
 from google.genai import types
 from pydantic import BaseModel
 
-from extractor import (
-    DownloadedMedia,
-    ExtractedVideoMetadata,
-    MAX_MEDIA_DURATION_SECONDS,
-    MediaDurationExceededError,
-    PlatformBlockedDownloadError,
-    VideoExtractionError,
-    download_audio_to_tmp,
-    download_lowres_video_to_tmp,
-    extract_video_content,
-)
+from extractor import ExtractedVideoMetadata
 from schemas import (
     AdaptResponse,
     DietTagLiteral,
@@ -36,10 +26,7 @@ from services.unsplash import fetch_unsplash_photo
 
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_GENERATE_MODEL = "gemini-3.5-flash-lite"
-DEFAULT_IMPORT_MODEL = "gemini-3.5-flash-lite"
 RETRY_BACKOFF_SECONDS: tuple[float, ...] = (1.0, 2.0, 4.0)
-_FILE_POLL_INTERVAL_SECONDS = 1.5
-_FILE_POLL_TIMEOUT_SECONDS = 60.0
 
 _SYSTEM_INSTRUCTION = """
 Eres ChefIA, un chef profesional y nutricionista especializado en estructurar recetas a partir de
@@ -48,21 +35,19 @@ videos de redes sociales (YouTube, Instagram, TikTok y Facebook).
 Reglas estrictas:
 1. Idioma: Redacta y traduce SIEMPRE el resultado completo en español natural y claro, sin importar
    el idioma original del video.
-2. Detección estricta de receta (NO inventes): Si el texto, audio o video proporcionado NO contiene
-   al menos 1 ingrediente/cantidad real o pasos reconocibles de cocina (por ejemplo: solo tiene
-   hashtags, título genérico como "Receta fácil #fyp", solo música de fondo sin narración ni texto
-   en pantalla, o no es cocina), responde OBLIGATORIAMENTE con isRecipe=false y una explicación
-   breve en español en "reason". NUNCA inventes una receta a partir del título únicamente.
+2. Detección de receta: Si el contenido del video NO contiene una receta de cocina real (por ejemplo,
+   es música, humor, noticias, deportes o solo muestra comida sin explicar ingredientes ni preparación),
+   responde con isRecipe=false y una explicación breve en español en "reason".
 3. Ingredientes completos en ambos sistemas:
    - Cada ingrediente debe incluir "amount" y "unit" en medidas caseras en español
      (taza, tazas, cda, cdas, cdta, cdtas, unidad, unidades, pizca, diente, rebanada).
    - Y además su equivalente exacto o bien estimado en "metricAmount" y "metricUnit"
      (estrictamente "g" o "ml").
-   - Si el contenido solo menciona tazas/cucharadas, calcula el equivalente en g/ml; si solo menciona
+   - Si el video solo menciona tazas/cucharadas, calcula el equivalente en g/ml; si solo menciona
      gramos/ml, calcula el equivalente en tazas/cdas/cdtas.
 4. Pasos claros: Escribe "instructions" como pasos concretos, ordenados y fáciles de seguir sin
    numeración duplicada al inicio de cada texto.
-5. Categoría: Elige exactamente una de: "Desayunos", "Almuerzos", "Cenas", "Saludable", "Postres" o "Dulce".
+5. Categoría: Elige exactamente una de: "Desayunos", "Almuerzos", "Cenas", "Saludable" o "Postres".
 6. Nutrición: Estima valores realistas por porción para calories (int), proteinG, carbsG, fatG,
    fiberG, sugarG y sodiumMg (int).
 7. Porciones y tiempos: servings entre 1 y 24; prepTimeMinutes y cookTimeMinutes realistas (>= 0).
@@ -151,7 +136,7 @@ def _generate_with_retries(
     *,
     client: genai.Client,
     model_name: str,
-    contents: Any,
+    contents: str,
     config: types.GenerateContentConfig,
     retry_delays: tuple[float, ...] = RETRY_BACKOFF_SECONDS,
     sleep_fn: Callable[[float], None] = time.sleep,
@@ -199,150 +184,9 @@ def _get_api_key_and_model() -> tuple[str, str]:
     return api_key, model_name
 
 
-def _get_import_api_key_and_model() -> tuple[str, str]:
-    api_key, _ = _get_api_key_and_model()
-    model_name = (
-        os.getenv("GEMINI_IMPORT_MODEL", "").strip()
-        or os.getenv("GEMINI_MODEL", "").strip()
-        or DEFAULT_IMPORT_MODEL
-    )
-    return api_key, model_name
-
-
-def _is_valid_recipe_extraction(extraction: GeminiRecipeExtraction) -> bool:
-    """Strict gate deciding whether a tier extracted enough real recipe info to early-return."""
-    if not extraction.isRecipe:
-        return False
-    if not extraction.title.strip():
-        return False
-    valid_ingredients = [
-        item for item in extraction.ingredients if item.name.strip()
-    ]
-    valid_steps = [
-        step.strip() for step in extraction.instructions if len(step.strip()) >= 8
-    ]
-    return len(valid_ingredients) >= 1 and len(valid_steps) >= 1
-
-
-def _build_recipe_schema_from_extraction(
-    metadata: ExtractedVideoMetadata,
-    extraction: GeminiRecipeExtraction,
-) -> RecipeSchema:
-    recipe_id = _build_recipe_id(metadata)
-    return RecipeSchema(
-        id=recipe_id,
-        title=extraction.title.strip(),
-        description=extraction.description.strip()
-        or f"Receta importada desde {metadata.platform.value}.",
-        imageUrl=metadata.thumbnail_url,
-        sourceUrl=metadata.url,
-        sourcePlatform=metadata.platform,
-        servings=extraction.servings,
-        prepTimeMinutes=extraction.prepTimeMinutes,
-        cookTimeMinutes=extraction.cookTimeMinutes,
-        category=extraction.category,
-        ingredients=extraction.ingredients,
-        instructions=[step.strip() for step in extraction.instructions if step.strip()],
-        nutrition=extraction.nutrition,
-    )
-
-
-def _wait_for_gemini_file_active(
-    client: genai.Client,
-    uploaded_file: types.File,
-    *,
-    poll_interval: float = _FILE_POLL_INTERVAL_SECONDS,
-    timeout_seconds: float = _FILE_POLL_TIMEOUT_SECONDS,
-    sleep_fn: Callable[[float], None] = time.sleep,
-) -> types.File:
-    """Polls Gemini Files API until the uploaded audio/video reaches ACTIVE state."""
-    current = uploaded_file
-    file_name = getattr(current, "name", None)
-    if not file_name:
-        return current
-
-    deadline = time.monotonic() + timeout_seconds
-    while True:
-        state = getattr(current, "state", None)
-        state_name = (
-            state.value if hasattr(state, "value") else str(state or "")
-        ).upper()
-        if state == types.FileState.ACTIVE or state_name.endswith("ACTIVE"):
-            return current
-        if state == types.FileState.FAILED or state_name.endswith("FAILED"):
-            raise AIParserError(
-                "Gemini no pudo procesar el archivo multimedia del video."
-            )
-        if time.monotonic() >= deadline:
-            raise AIParserError(
-                "El procesamiento del archivo multimedia tardó demasiado. Intenta nuevamente."
-            )
-        sleep_fn(poll_interval)
-        current = client.files.get(name=file_name)
-
-
-def _extract_with_gemini_media_file(
-    *,
-    client: genai.Client,
-    model_name: str,
-    media: DownloadedMedia,
-    prompt: str,
-) -> GeminiRecipeExtraction:
-    """Uploads local /tmp media to Gemini Files API, waits for ACTIVE, runs model, and cleans up."""
-    uploaded_file: types.File | None = None
-    try:
-        uploaded_file = client.files.upload(
-            file=str(media.file_path),
-            config={"mime_type": media.mime_type},
-        )
-        active_file = _wait_for_gemini_file_active(client, uploaded_file)
-        response = _generate_with_retries(
-            client=client,
-            model_name=model_name,
-            contents=[active_file, prompt],
-            config=types.GenerateContentConfig(
-                system_instruction=_SYSTEM_INSTRUCTION,
-                response_mime_type="application/json",
-                response_schema=GeminiRecipeExtraction,
-                temperature=0.2,
-            ),
-        )
-        return _parse_structured_response(response, GeminiRecipeExtraction)
-    finally:
-        remote_name = (
-            getattr(uploaded_file, "name", None) if uploaded_file is not None else None
-        )
-        if remote_name:
-            try:
-                client.files.delete(name=remote_name)
-            except Exception:  # noqa: BLE001
-                pass
-        media.cleanup()
-
-
-def _emit_progress(
-    on_progress: Callable[[dict[str, Any]], None] | None,
-    *,
-    stage: str,
-    progress: float,
-    eta_seconds: int,
-    message: str,
-) -> None:
-    if on_progress is None:
-        return
-    on_progress(
-        {
-            "stage": stage,
-            "progress": round(progress, 2),
-            "eta_seconds": max(0, int(eta_seconds)),
-            "message": message,
-        }
-    )
-
-
 def parse_recipe_with_gemini(metadata: ExtractedVideoMetadata) -> RecipeSchema:
-    """Level 1 text-only extraction using Gemini API (`google-genai`) with structured JSON output."""
-    api_key, model_name = _get_import_api_key_and_model()
+    """Uses Gemini API (`google-genai`) with structured JSON output to build a RecipeSchema."""
+    api_key, model_name = _get_api_key_and_model()
     prompt = _build_user_prompt(metadata)
     client = genai.Client(api_key=api_key)
 
@@ -360,135 +204,39 @@ def parse_recipe_with_gemini(metadata: ExtractedVideoMetadata) -> RecipeSchema:
 
     extraction = _parse_structured_response(response, GeminiRecipeExtraction)
 
-    if not _is_valid_recipe_extraction(extraction):
+    if not extraction.isRecipe:
         reason = (extraction.reason or "").strip()
         raise NotARecipeError(
             reason
-            or "No detectamos una receta de cocina clara en el texto de este video."
+            or "No detectamos una receta de cocina clara en este video. Prueba con otro enlace."
         )
 
-    return _build_recipe_schema_from_extraction(metadata, extraction)
-
-
-def extract_recipe_tiered(
-    raw_url: str,
-    *,
-    on_progress: Callable[[dict[str, Any]], None] | None = None,
-) -> RecipeSchema:
-    """
-    Strict multi-tier video recipe extractor with immediate early return:
-    - Level 1: yt-dlp metadata + description + subtitles (no media download) -> gemini-3.5-flash-lite.
-      If valid recipe -> RETURN IMMEDIATELY.
-    - Level 2A: Lightweight audio in /tmp (<= 3 min) -> Gemini Files API -> gemini-3.5-flash-lite.
-      If valid recipe -> RETURN IMMEDIATELY.
-    - Level 2B: Low-res video (360p-480p) in /tmp -> Gemini Files API -> gemini-3.5-flash-lite.
-    """
-    api_key, model_name = _get_import_api_key_and_model()
-    client = genai.Client(api_key=api_key)
-
-    # --- LEVEL 1: Metadata + Description + Subtitles (NO media download) ---
-    _emit_progress(
-        on_progress,
-        stage="level1_meta",
-        progress=0.2,
-        eta_seconds=8,
-        message="Leyendo descripción y subtítulos...",
-    )
-    metadata = extract_video_content(raw_url)
-    last_reason = ""
-
-    if metadata.has_meaningful_text:
-        _emit_progress(
-            on_progress,
-            stage="level1_ai",
-            progress=0.55,
-            eta_seconds=4,
-            message="Analizando texto con ChefIA...",
-        )
-        level1_response = _generate_with_retries(
-            client=client,
-            model_name=model_name,
-            contents=_build_user_prompt(metadata),
-            config=types.GenerateContentConfig(
-                system_instruction=_SYSTEM_INSTRUCTION,
-                response_mime_type="application/json",
-                response_schema=GeminiRecipeExtraction,
-                temperature=0.2,
-            ),
-        )
-        level1_extraction = _parse_structured_response(
-            level1_response, GeminiRecipeExtraction
-        )
-        if _is_valid_recipe_extraction(level1_extraction):
-            # Strict early return: never download audio or video if Level 1 succeeded.
-            return _build_recipe_schema_from_extraction(metadata, level1_extraction)
-        last_reason = (level1_extraction.reason or "").strip()
-
-    # Guardrail before downloading media for Level 2A/2B.
     if (
-        metadata.duration_seconds is not None
-        and metadata.duration_seconds > MAX_MEDIA_DURATION_SECONDS
+        not extraction.title.strip()
+        or not extraction.ingredients
+        or not extraction.instructions
     ):
-        raise MediaDurationExceededError(
-            f"El video no incluye receta en la descripción y dura más de "
-            f"{MAX_MEDIA_DURATION_SECONDS // 60} minutos ({metadata.duration_seconds} s), "
-            "superando el límite para análisis de audio/video. "
-            "Prueba pegando la descripción o los ingredientes manualmente."
+        raise NotARecipeError(
+            "El video no incluye suficientes ingredientes o pasos para construir una receta completa."
         )
 
-    # --- LEVEL 2A: Lightweight audio only (fallback ONLY if Level 1 failed) ---
-    _emit_progress(
-        on_progress,
-        stage="level2a_audio",
-        progress=0.4,
-        eta_seconds=20,
-        message="Sin texto suficiente. Escuchando audio del video...",
-    )
-    audio_media: DownloadedMedia | None = None
-    try:
-        audio_media = download_audio_to_tmp(metadata.url)
-    except (PlatformBlockedDownloadError, MediaDurationExceededError):
-        raise
-    except VideoExtractionError:
-        # Some clips have no standalone audio track; allow Level 2B fallback.
-        audio_media = None
+    recipe_id = _build_recipe_id(metadata)
 
-    if audio_media is not None:
-        audio_extraction = _extract_with_gemini_media_file(
-            client=client,
-            model_name=model_name,
-            media=audio_media,
-            prompt=_build_audio_prompt(metadata),
-        )
-        if _is_valid_recipe_extraction(audio_extraction):
-            # Strict early return: never download video if Level 2A audio succeeded.
-            return _build_recipe_schema_from_extraction(metadata, audio_extraction)
-        if audio_extraction.reason:
-            last_reason = audio_extraction.reason.strip()
-
-    # --- LEVEL 2B: Low-res video 360p-480p (LAST RESORT) ---
-    _emit_progress(
-        on_progress,
-        stage="level2b_video",
-        progress=0.65,
-        eta_seconds=35,
-        message="Analizando texto en pantalla del video...",
-    )
-    video_media = download_lowres_video_to_tmp(metadata.url)
-    video_extraction = _extract_with_gemini_media_file(
-        client=client,
-        model_name=model_name,
-        media=video_media,
-        prompt=_build_video_prompt(metadata),
-    )
-    if _is_valid_recipe_extraction(video_extraction):
-        return _build_recipe_schema_from_extraction(metadata, video_extraction)
-
-    final_reason = (video_extraction.reason or "").strip() or last_reason
-    raise NotARecipeError(
-        final_reason
-        or "No detectamos una receta de cocina clara en el texto, audio ni video. "
-        "Prueba pegando la descripción manualmente o intentando con otro enlace."
+    return RecipeSchema(
+        id=recipe_id,
+        title=extraction.title.strip(),
+        description=extraction.description.strip()
+        or f"Receta importada desde {metadata.platform.value}.",
+        imageUrl=metadata.thumbnail_url,
+        sourceUrl=metadata.url,
+        sourcePlatform=metadata.platform,
+        servings=extraction.servings,
+        prepTimeMinutes=extraction.prepTimeMinutes,
+        cookTimeMinutes=extraction.cookTimeMinutes,
+        category=extraction.category,
+        ingredients=extraction.ingredients,
+        instructions=[step.strip() for step in extraction.instructions if step.strip()],
+        nutrition=extraction.nutrition,
     )
 
 
@@ -797,36 +545,9 @@ def _build_user_prompt(metadata: ExtractedVideoMetadata) -> str:
         sections.append("Subtítulos / transcripción:\n(no disponibles)")
 
     sections.append(
-        "Extrae la receta completa en español siguiendo estrictamente el esquema JSON solicitado. "
-        "Si el texto no contiene ingredientes ni pasos reales de cocina, responde isRecipe=false."
+        "Extrae la receta completa en español siguiendo estrictamente el esquema JSON solicitado."
     )
     return "\n\n".join(sections)
-
-
-def _build_audio_prompt(metadata: ExtractedVideoMetadata) -> str:
-    return (
-        f"Plataforma: {metadata.platform.value}\n"
-        f"Título del video: {metadata.title or '(sin título)'}\n"
-        f"Descripción disponible: {metadata.description or '(sin descripción)'}\n\n"
-        "Escucha con atención el audio adjunto de este video de cocina y extrae la receta completa "
-        "en español siguiendo estrictamente el esquema JSON solicitado (ingredientes en tazas/cdas y "
-        "g/ml, pasos claros y tabla nutricional estimada). "
-        "Si el audio es únicamente música, silencio o no explica ingredientes ni preparación, "
-        "responde OBLIGATORIAMENTE con isRecipe=false sin inventar ingredientes."
-    )
-
-
-def _build_video_prompt(metadata: ExtractedVideoMetadata) -> str:
-    return (
-        f"Plataforma: {metadata.platform.value}\n"
-        f"Título del video: {metadata.title or '(sin título)'}\n"
-        f"Descripción disponible: {metadata.description or '(sin descripción)'}\n\n"
-        "Observa el video adjunto y lee cuidadosamente todo el texto superpuesto en pantalla, "
-        "cantidades, ingredientes mostrados y pasos visuales de preparación. "
-        "Extrae la receta completa en español siguiendo estrictamente el esquema JSON solicitado "
-        "(ingredientes en tazas/cdas y g/ml, pasos claros y tabla nutricional estimada). "
-        "Si el video no muestra una receta reconocible, responde con isRecipe=false."
-    )
 
 
 def _build_recipe_id(metadata: ExtractedVideoMetadata) -> str:
