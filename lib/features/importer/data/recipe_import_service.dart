@@ -53,9 +53,9 @@ class RecipeImportService {
           dio ??
           Dio(
             BaseOptions(
-              connectTimeout: const Duration(seconds: 10),
-              sendTimeout: const Duration(seconds: 10),
-              receiveTimeout: const Duration(seconds: 75),
+              connectTimeout: ApiConfig.connectTimeout,
+              sendTimeout: ApiConfig.sendTimeout,
+              receiveTimeout: ApiConfig.extractReceiveTimeout,
               headers: const {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
@@ -161,6 +161,10 @@ class RecipeImportService {
           'query': query.trim(),
           'pantryIngredients': pantryIngredients,
         },
+        options: Options(
+          sendTimeout: ApiConfig.sendTimeout,
+          receiveTimeout: ApiConfig.aiReceiveTimeout,
+        ),
       );
 
       final data = response.data;
@@ -204,6 +208,10 @@ class RecipeImportService {
           'recipe': recipe.toJson(),
           'targetDiet': targetDiet.key,
         },
+        options: Options(
+          sendTimeout: ApiConfig.sendTimeout,
+          receiveTimeout: ApiConfig.aiReceiveTimeout,
+        ),
       );
 
       final data = response.data;
@@ -232,8 +240,8 @@ class RecipeImportService {
       final response = await _dio.get<Map<String, dynamic>>(
         '$normalizedBaseUrl/health',
         options: Options(
-          sendTimeout: const Duration(seconds: 5),
-          receiveTimeout: const Duration(seconds: 5),
+          sendTimeout: ApiConfig.healthTimeout,
+          receiveTimeout: ApiConfig.healthTimeout,
         ),
       );
       return response.statusCode == 200 &&
@@ -255,8 +263,8 @@ class RecipeImportService {
 
     if (isConnectionFailure) {
       return RecipeImportException(
-        'No se pudo conectar al servidor de extracción ($normalizedBaseUrl). '
-        'Verifica que el backend esté activo y la URL en Ajustes.',
+        'No se pudo conectar al servidor ($normalizedBaseUrl). '
+        'Si el servidor estaba en reposo puede tardar unos segundos en despertar; inténtalo de nuevo o revisa la URL en Ajustes.',
         isConnectionError: true,
       );
     }

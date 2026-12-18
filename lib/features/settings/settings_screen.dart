@@ -41,7 +41,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ..showSnackBar(
           const SnackBar(
             content: Text(
-              'La URL debe comenzar con http:// o https:// (ej. http://192.168.1.10:8000).',
+              'La URL debe comenzar con http:// o https:// (ej. https://chefia-iodb.onrender.com).',
             ),
           ),
         );
@@ -268,7 +268,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                             ),
                             Text(
-                              'Usa http://10.0.2.2:8000 en emulador Android o la IP Wi-Fi de tu PC (ej. http://192.168.1.20:8000).',
+                              'Por defecto apunta al backend en producción. Para depurar en local usa http://10.0.2.2:8000 o la IP Wi-Fi de tu PC.',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colorScheme.onSurfaceVariant,
                               ),
@@ -286,7 +286,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onSubmitted: (_) => _saveServerUrl(),
                     decoration: const InputDecoration(
                       labelText: 'URL del servidor',
-                      hintText: 'http://192.168.1.20:8000',
+                      hintText: 'https://chefia-iodb.onrender.com',
                       prefixIcon: Icon(Icons.dns_outlined),
                     ),
                   ),

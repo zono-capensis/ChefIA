@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:chef_ia/core/constants/api_config.dart';
 import 'package:chef_ia/core/models/models.dart';
 import 'package:chef_ia/core/services/local_storage_service.dart';
 import 'package:chef_ia/core/services/share_intent_service.dart';
@@ -236,6 +237,75 @@ void main() {
               ),
         ),
       );
+    });
+
+    test('uses Render production URL by default and >=60s timeouts for cold starts', () async {
+      expect(
+        ApiConfig.defaultImportApiBaseUrl,
+        'https://chefia-iodb.onrender.com',
+      );
+      expect(ApiConfig.connectTimeout.inSeconds, greaterThanOrEqualTo(60));
+      expect(ApiConfig.sendTimeout.inSeconds, greaterThanOrEqualTo(60));
+      expect(ApiConfig.aiReceiveTimeout.inSeconds, greaterThanOrEqualTo(60));
+      expect(ApiConfig.healthTimeout.inSeconds, greaterThanOrEqualTo(60));
+
+      Duration? generateReceiveTimeout;
+      Duration? adaptReceiveTimeout;
+      Duration? healthReceiveTimeout;
+
+      final dio = Dio();
+      dio.httpClientAdapter = _StubAdapter((options) async {
+        if (options.path.endsWith('/generate')) {
+          generateReceiveTimeout = options.receiveTimeout;
+          return ResponseBody.fromString(
+            jsonEncode(_extractedRecipe.toJson()),
+            200,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        }
+        if (options.path.endsWith('/adapt')) {
+          adaptReceiveTimeout = options.receiveTimeout;
+          return ResponseBody.fromString(
+            jsonEncode({
+              'feasible': false,
+              'message': 'No viable.',
+            }),
+            200,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        }
+        healthReceiveTimeout = options.receiveTimeout;
+        return ResponseBody.fromString(
+          jsonEncode({'status': 'ok'}),
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+
+      final service = RecipeImportService(dio: dio);
+      await service.generateRecipe(
+        baseUrl: ApiConfig.defaultImportApiBaseUrl,
+        query: 'ajiaco',
+      );
+      await service.adaptRecipe(
+        baseUrl: ApiConfig.defaultImportApiBaseUrl,
+        recipe: _extractedRecipe,
+        targetDiet: DietTag.keto,
+      );
+      final healthy = await service.checkHealth(
+        ApiConfig.defaultImportApiBaseUrl,
+      );
+
+      expect(healthy, isTrue);
+      expect(generateReceiveTimeout?.inSeconds, greaterThanOrEqualTo(60));
+      expect(adaptReceiveTimeout?.inSeconds, greaterThanOrEqualTo(60));
+      expect(healthReceiveTimeout?.inSeconds, greaterThanOrEqualTo(60));
     });
   });
 
