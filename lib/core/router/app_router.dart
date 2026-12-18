@@ -1,0 +1,75 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/explore/explore_screen.dart';
+import '../../features/importer/importer_screen.dart';
+import '../../features/recipe_detail/recipe_detail_screen.dart';
+import '../../features/saved/saved_recipes_screen.dart';
+import '../../features/settings/settings_screen.dart';
+import 'main_shell.dart';
+
+final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// Application GoRouter with a 4-branch StatefulShellRoute and root recipe detail route.
+final appRouterProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    navigatorKey: _rootNavigatorKey,
+    initialLocation: '/explore',
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return MainShell(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/explore',
+                name: 'explore',
+                builder: (context, state) => const ExploreScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/import',
+                name: 'import',
+                builder: (context, state) => const ImporterScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/saved',
+                name: 'saved',
+                builder: (context, state) => const SavedRecipesScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/settings',
+                name: 'settings',
+                builder: (context, state) => const SettingsScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/recipe/:id',
+        name: 'recipe-detail',
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          final heroTag = state.extra is String ? state.extra as String : null;
+          return RecipeDetailScreen(recipeId: id, heroTag: heroTag);
+        },
+      ),
+    ],
+  );
+});
