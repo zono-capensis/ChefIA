@@ -54,23 +54,6 @@ class _EmptySearchRepo implements RecipeSearchRepository {
   }) async => const [];
 }
 
-class _InMemorySecureStorage implements SecureKeyStorage {
-  String? _key;
-
-  @override
-  Future<String?> readGeminiApiKey() async => _key;
-
-  @override
-  Future<void> writeGeminiApiKey(String key) async {
-    _key = key.trim();
-  }
-
-  @override
-  Future<void> deleteGeminiApiKey() async {
-    _key = null;
-  }
-}
-
 class _FakeImportService extends RecipeImportService {
   _FakeImportService({required this.completer});
 
@@ -427,6 +410,9 @@ void main() {
         ProviderScope(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
+            secureKeyStorageProvider.overrideWithValue(
+              InMemorySecureKeyStorage(initialKey: 'test_gemini_key'),
+            ),
             recipeSearchRepositoryProvider.overrideWithValue(_EmptySearchRepo()),
             recipeImportServiceProvider.overrideWithValue(fakeImportService),
           ],
@@ -557,11 +543,11 @@ void main() {
   );
 
   testWidgets(
-    'Settings saves, toggles visibility, and deletes personal Gemini API key securely',
+    'Settings shows clean labels without RecipeMe, saves/toggles/deletes Gemini key, and Importer prompts Ir a Ajustes when key is missing',
     (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final secureStorage = _InMemorySecureStorage();
+      final secureStorage = InMemorySecureKeyStorage();
 
       await tester.pumpWidget(
         ProviderScope(
@@ -576,9 +562,42 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      await tester.tap(find.text('Ajustes'));
+      // Attempt to import without a saved Gemini key -> shows prompt with "Ir a Ajustes".
+      await tester.tap(find.text('Importar'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.enterText(
+        find
+            .descendant(
+              of: find.byType(ImporterScreen),
+              matching: find.byType(TextField),
+            )
+            .first,
+        'https://www.youtube.com/watch?v=demo123',
+      );
+      await tester.pump();
+
+      final importBtn = find.byIcon(Icons.download_for_offline_outlined);
+      await tester.ensureVisible(importBtn);
+      await tester.pump();
+      await tester.tap(importBtn);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(
+        find.text(RecipeImportService.missingApiKeyMessage),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('Ir a Ajustes'));
+      await tester.pump();
+      await tester.tap(find.text('Ir a Ajustes'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Verify Settings screen has no "RecipeMe" and shows "API Key de Gemini" & "v1.1.0".
+      expect(find.textContaining('RecipeMe'), findsNothing);
+      expect(find.textContaining('opcional'), findsNothing);
 
       final settingsScrollable = find
           .descendant(
@@ -587,11 +606,20 @@ void main() {
           )
           .first;
       await tester.scrollUntilVisible(
-        find.text('Eliminar / Usar la del servidor'),
+        find.text('Servidor de importación'),
         150,
         scrollable: settingsScrollable,
       );
       await tester.pump();
+      expect(find.text('Servidor de importación'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Eliminar'),
+        150,
+        scrollable: settingsScrollable,
+      );
+      await tester.pump();
+      expect(find.text('API Key de Gemini'), findsOneWidget);
 
       final keyFieldFinder = find.byKey(const Key('gemini_api_key_field'));
       await tester.ensureVisible(keyFieldFinder);
@@ -603,26 +631,38 @@ void main() {
       expect(tester.widget<TextField>(keyFieldFinder).obscureText, isFalse);
 
       await tester.enterText(keyFieldFinder, 'AIzaSyPersonalKey999');
-      await tester.ensureVisible(find.text('Guardar'));
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Guardar')),
+        alignment: 0.5,
+      );
       await tester.pump();
       await tester.tap(find.text('Guardar'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(await secureStorage.readGeminiApiKey(), 'AIzaSyPersonalKey999');
-      expect(find.text('Activa: usando tu API key personal.'), findsOneWidget);
+      expect(
+        find.text('Activa: lista para usar funciones con IA.'),
+        findsOneWidget,
+      );
 
-      await tester.ensureVisible(find.text('Eliminar / Usar la del servidor'));
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Eliminar')),
+        alignment: 0.5,
+      );
       await tester.pump();
-      await tester.tap(find.text('Eliminar / Usar la del servidor'));
+      await tester.tap(find.text('Eliminar'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(await secureStorage.readGeminiApiKey(), isNull);
-      expect(
-        find.text('Opcional: usando la clave del servidor por defecto.'),
-        findsOneWidget,
+
+      await tester.scrollUntilVisible(
+        find.text('v1.1.0'),
+        150,
+        scrollable: settingsScrollable,
       );
+      expect(find.text('v1.1.0'), findsOneWidget);
     },
   );
 }

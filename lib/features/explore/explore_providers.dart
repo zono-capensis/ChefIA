@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/models.dart';
+import '../../core/providers/gemini_key_provider.dart';
 import '../../core/providers/recipes_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/utils/text_normalizer.dart';
@@ -125,6 +126,7 @@ class ExploreRemoteState {
     this.hasFetchedOnce = false,
     this.isGeneratingAi = false,
     this.generateError,
+    this.isGenerateAuthError = false,
   });
 
   final List<Recipe> recipes;
@@ -134,6 +136,7 @@ class ExploreRemoteState {
   final bool hasFetchedOnce;
   final bool isGeneratingAi;
   final String? generateError;
+  final bool isGenerateAuthError;
 
   ExploreRemoteState copyWith({
     List<Recipe>? recipes,
@@ -145,6 +148,7 @@ class ExploreRemoteState {
     bool? isGeneratingAi,
     String? generateError,
     bool clearGenerateError = false,
+    bool? isGenerateAuthError,
   }) {
     return ExploreRemoteState(
       recipes: recipes ?? this.recipes,
@@ -156,6 +160,9 @@ class ExploreRemoteState {
       generateError: clearGenerateError
           ? null
           : (generateError ?? this.generateError),
+      isGenerateAuthError: clearGenerateError
+          ? false
+          : (isGenerateAuthError ?? this.isGenerateAuthError),
     );
   }
 }
@@ -261,6 +268,19 @@ class ExploreRemoteNotifier extends Notifier<ExploreRemoteState> {
     final trimmed = rawQuery.trim();
     if (trimmed.length < 2 || state.isGeneratingAi || _disposed) return null;
 
+    final userApiKey = await ref
+        .read(geminiApiKeyProvider.notifier)
+        .ensureLoaded();
+    if (_disposed) return null;
+    if (userApiKey == null || userApiKey.isEmpty) {
+      state = state.copyWith(
+        isGeneratingAi: false,
+        generateError: RecipeImportService.missingApiKeyMessage,
+        isGenerateAuthError: true,
+      );
+      return null;
+    }
+
     state = state.copyWith(
       isGeneratingAi: true,
       clearGenerateError: true,
@@ -293,6 +313,7 @@ class ExploreRemoteNotifier extends Notifier<ExploreRemoteState> {
       state = state.copyWith(
         isGeneratingAi: false,
         generateError: error.message,
+        isGenerateAuthError: error.isAuthError,
       );
       return null;
     } catch (_) {
@@ -301,6 +322,7 @@ class ExploreRemoteNotifier extends Notifier<ExploreRemoteState> {
         isGeneratingAi: false,
         generateError:
             'No pudimos generar la receta con ChefIA en este momento. Verifica tu servidor en Ajustes.',
+        isGenerateAuthError: false,
       );
       return null;
     }

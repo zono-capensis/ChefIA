@@ -39,6 +39,7 @@ class ImporterState {
     this.draftRecipe,
     this.errorMessage,
     this.isConnectionError = false,
+    this.isAuthError = false,
     this.receivedFromShare = false,
     this.savedNotice = false,
   });
@@ -50,6 +51,7 @@ class ImporterState {
   final Recipe? draftRecipe;
   final String? errorMessage;
   final bool isConnectionError;
+  final bool isAuthError;
   final bool receivedFromShare;
   final bool savedNotice;
 
@@ -64,6 +66,7 @@ class ImporterState {
     String? errorMessage,
     bool clearError = false,
     bool? isConnectionError,
+    bool? isAuthError,
     bool? receivedFromShare,
     bool? savedNotice,
   }) {
@@ -77,6 +80,7 @@ class ImporterState {
       draftRecipe: clearDraft ? null : (draftRecipe ?? this.draftRecipe),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       isConnectionError: isConnectionError ?? this.isConnectionError,
+      isAuthError: isAuthError ?? this.isAuthError,
       receivedFromShare: receivedFromShare ?? this.receivedFromShare,
       savedNotice: savedNotice ?? this.savedNotice,
     );
@@ -156,6 +160,21 @@ class ImporterNotifier extends Notifier<ImporterState> {
         errorMessage:
             'URL no soportada. Ingresa un enlace de YouTube, Instagram, TikTok o Facebook.',
         isConnectionError: false,
+        isAuthError: false,
+      );
+      return;
+    }
+
+    final userApiKey = await ref
+        .read(geminiApiKeyProvider.notifier)
+        .ensureLoaded();
+    if (_disposed) return;
+    if (userApiKey == null || userApiKey.isEmpty) {
+      state = state.copyWith(
+        status: ImportStatus.error,
+        errorMessage: RecipeImportService.missingApiKeyMessage,
+        isConnectionError: false,
+        isAuthError: true,
       );
       return;
     }
@@ -170,6 +189,7 @@ class ImporterNotifier extends Notifier<ImporterState> {
       clearError: true,
       clearDraft: true,
       isConnectionError: false,
+      isAuthError: false,
       savedNotice: false,
     );
 
@@ -218,6 +238,7 @@ class ImporterNotifier extends Notifier<ImporterState> {
         status: ImportStatus.error,
         errorMessage: error.message,
         isConnectionError: error.isConnectionError,
+        isAuthError: error.isAuthError,
       );
     } catch (_) {
       if (_disposed || requestId != _activeRequestId) return;
@@ -227,6 +248,7 @@ class ImporterNotifier extends Notifier<ImporterState> {
         errorMessage:
             'Ocurrió un error inesperado al importar la receta. Inténtalo nuevamente.',
         isConnectionError: false,
+        isAuthError: false,
       );
     }
   }

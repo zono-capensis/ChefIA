@@ -62,6 +62,28 @@ class FlutterSecureKeyStorage implements SecureKeyStorage {
   }
 }
 
+/// In-memory [SecureKeyStorage] useful for tests.
+class InMemorySecureKeyStorage implements SecureKeyStorage {
+  InMemorySecureKeyStorage({String? initialKey}) : _key = initialKey?.trim();
+
+  String? _key;
+
+  @override
+  Future<String?> readGeminiApiKey() async =>
+      (_key != null && _key!.isNotEmpty) ? _key : null;
+
+  @override
+  Future<void> writeGeminiApiKey(String key) async {
+    final trimmed = key.trim();
+    _key = trimmed.isEmpty ? null : trimmed;
+  }
+
+  @override
+  Future<void> deleteGeminiApiKey() async {
+    _key = null;
+  }
+}
+
 final secureKeyStorageProvider = Provider<SecureKeyStorage>(
   (ref) => const FlutterSecureKeyStorage(),
 );

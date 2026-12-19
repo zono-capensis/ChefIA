@@ -445,6 +445,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                        if (remoteState.isGenerateAuthError) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: () => context.go('/settings'),
+                            icon: const Icon(Icons.vpn_key_outlined, size: 18),
+                            label: const Text('Ir a Ajustes'),
+                          ),
+                        ],
                       ],
                       const SizedBox(height: 16),
                       if (filter.query.trim().length >= 2) ...[
@@ -591,7 +599,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   query: filter.query.trim(),
                   isGenerating: remoteState.isGeneratingAi,
                   errorMessage: remoteState.generateError,
+                  isAuthError: remoteState.isGenerateAuthError,
                   onGenerate: () => _generateWithAi(filter.query.trim()),
+                  onOpenSettings: () => context.go('/settings'),
                 ),
               ),
             ),
@@ -606,13 +616,17 @@ class _GenerateRecipeFooterCard extends StatelessWidget {
     required this.query,
     required this.isGenerating,
     required this.errorMessage,
+    required this.isAuthError,
     required this.onGenerate,
+    required this.onOpenSettings,
   });
 
   final String query;
   final bool isGenerating;
   final String? errorMessage;
+  final bool isAuthError;
   final VoidCallback onGenerate;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -668,6 +682,14 @@ class _GenerateRecipeFooterCard extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              if (isAuthError) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: onOpenSettings,
+                  icon: const Icon(Icons.vpn_key_outlined, size: 18),
+                  label: const Text('Ir a Ajustes'),
+                ),
+              ],
             ],
             const SizedBox(height: 12),
             FilledButton.icon(

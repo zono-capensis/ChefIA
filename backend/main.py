@@ -18,6 +18,7 @@ from ai_parser import (  # noqa: E402
     AIParserError,
     AIServiceBusyError,
     InvalidApiKeyError,
+    MISSING_USER_API_KEY_MESSAGE,
     MissingApiKeyError,
     NotARecipeError,
     adapt_recipe_with_gemini,
@@ -42,12 +43,22 @@ from schemas import (  # noqa: E402
     RecipeSchema,
 )
 
-# Variables de entorno leídas directamente desde os.environ (Render las inyecta sin .env físico).
-GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+# Variables de entorno del servidor (Unsplash). La API key de Gemini es estrictamente BYOK por usuario.
 UNSPLASH_ACCESS_KEY: str = os.getenv("UNSPLASH_ACCESS_KEY", "").strip()
 
 generated_recipe_cache = GeneratedRecipeCache()
 adapted_recipe_cache = AdaptedRecipeCache()
+
+
+def _require_gemini_api_key(x_gemini_api_key: str | None) -> str:
+    """Exige X-Gemini-Api-Key en cada petición de IA sin registrarlo ni almacenarlo."""
+    cleaned = (x_gemini_api_key or "").strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=MISSING_USER_API_KEY_MESSAGE,
+        )
+    return cleaned
 
 app = FastAPI(
     title="ChefIA Extractor API",
@@ -79,16 +90,11 @@ async def validate_key(
     x_gemini_api_key: str | None = Header(default=None, alias="X-Gemini-Api-Key"),
 ) -> dict[str, object]:
     """Comprueba la validez del header `X-Gemini-Api-Key` directamente contra Gemini."""
-    cleaned = (x_gemini_api_key or "").strip()
-    if not cleaned:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Ingresa una API key de Gemini para probarla.",
-        )
+    user_api_key = _require_gemini_api_key(x_gemini_api_key)
 
     try:
-        await asyncio.to_thread(validate_gemini_api_key, cleaned)
-    except InvalidApiKeyError as exc:
+        await asyncio.to_thread(validate_gemini_api_key, user_api_key)
+    except (MissingApiKeyError, InvalidApiKeyError) as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=str(exc),
@@ -121,6 +127,8 @@ async def extract_recipe(
     x_gemini_api_key: str | None = Header(default=None, alias="X-Gemini-Api-Key"),
 ) -> RecipeSchema:
     """Recibe una URL pública de YouTube, Instagram, TikTok o Facebook y devuelve una receta en español."""
+    user_api_key = _require_gemini_api_key(x_gemini_api_key)
+
     platform = detect_platform(payload.url)
     if platform is None:
         raise HTTPException(
@@ -157,21 +165,16 @@ async def extract_recipe(
         return await asyncio.to_thread(
             parse_recipe_with_gemini,
             metadata,
-            api_key=x_gemini_api_key,
+            api_key=user_api_key,
         )
     except NotARecipeError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
         ) from exc
-    except InvalidApiKeyError as exc:
+    except (MissingApiKeyError, InvalidApiKeyError) as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(exc),
-        ) from exc
-    except MissingApiKeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(exc),
         ) from exc
     except AIServiceBusyError as exc:
@@ -197,20 +200,17 @@ async def translate_recipe(
     x_gemini_api_key: str | None = Header(default=None, alias="X-Gemini-Api-Key"),
 ) -> RecipeSchema:
     """Recibe una receta completa en JSON y la devuelve traducida naturalmente al español."""
+    user_api_key = _require_gemini_api_key(x_gemini_api_key)
+
     try:
         return await asyncio.to_thread(
             translate_recipe_with_gemini,
             recipe,
-            api_key=x_gemini_api_key,
+            api_key=user_api_key,
         )
-    except InvalidApiKeyError as exc:
+    except (MissingApiKeyError, InvalidApiKeyError) as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(exc),
-        ) from exc
-    except MissingApiKeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(exc),
         ) from exc
     except AIServiceBusyError as exc:
@@ -236,6 +236,8 @@ async def generate_recipe(
     x_gemini_api_key: str | None = Header(default=None, alias="X-Gemini-Api-Key"),
 ) -> RecipeSchema:
     """Devuelve la receta desde caché persistente si existe; si no, la genera con Gemini y la guarda."""
+    user_api_key = _require_gemini_api_key(x_gemini_api_key)
+
     cached = generated_recipe_cache.get(payload.query)
     if cached is not None:
         return cached
@@ -245,21 +247,16 @@ async def generate_recipe(
             generate_recipe_with_gemini,
             payload.query,
             payload.pantryIngredients,
-            api_key=x_gemini_api_key,
+            api_key=user_api_key,
         )
     except NotARecipeError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
         ) from exc
-    except InvalidApiKeyError as exc:
+    except (MissingApiKeyError, InvalidApiKeyError) as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(exc),
-        ) from exc
-    except MissingApiKeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(exc),
         ) from exc
     except AIServiceBusyError as exc:
@@ -288,6 +285,8 @@ async def adapt_recipe(
     x_gemini_api_key: str | None = Header(default=None, alias="X-Gemini-Api-Key"),
 ) -> AdaptResponse:
     """Evalúa si la receta es adaptable a la dieta solicitada, usando caché persistente."""
+    user_api_key = _require_gemini_api_key(x_gemini_api_key)
+
     cached = adapted_recipe_cache.get(
         recipe_id=payload.recipe.id,
         recipe_title=payload.recipe.title,
@@ -301,16 +300,11 @@ async def adapt_recipe(
             adapt_recipe_with_gemini,
             payload.recipe,
             payload.targetDiet,
-            api_key=x_gemini_api_key,
+            api_key=user_api_key,
         )
-    except InvalidApiKeyError as exc:
+    except (MissingApiKeyError, InvalidApiKeyError) as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(exc),
-        ) from exc
-    except MissingApiKeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(exc),
         ) from exc
     except AIServiceBusyError as exc:

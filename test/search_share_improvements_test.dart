@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:chef_ia/core/data/mock_recipes.dart';
 import 'package:chef_ia/core/models/models.dart';
 import 'package:chef_ia/core/services/local_storage_service.dart';
+import 'package:chef_ia/core/services/secure_storage_service.dart';
 import 'package:chef_ia/core/utils/recipe_share_formatter.dart';
 import 'package:chef_ia/features/explore/data/recipe_search_repository.dart';
 import 'package:chef_ia/features/explore/data/remote_recipe_repository.dart';
@@ -269,6 +270,9 @@ void main() {
         ProviderScope(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
+            secureKeyStorageProvider.overrideWithValue(
+              InMemorySecureKeyStorage(initialKey: 'test_gemini_key'),
+            ),
             recipeSearchRepositoryProvider.overrideWithValue(_EmptySearchRepo()),
             recipeImportServiceProvider.overrideWithValue(fakeGenerate),
           ],
@@ -311,6 +315,9 @@ void main() {
         ProviderScope(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
+            secureKeyStorageProvider.overrideWithValue(
+              InMemorySecureKeyStorage(initialKey: 'test_gemini_key'),
+            ),
             recipeSearchRepositoryProvider.overrideWithValue(_EmptySearchRepo()),
             recipeImportServiceProvider.overrideWithValue(fakeGenerate),
           ],

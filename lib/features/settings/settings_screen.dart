@@ -75,9 +75,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ..showSnackBar(
         const SnackBar(
           duration: Duration(seconds: 2),
-          content: Text(
-            'API key eliminada. Ahora se usará la clave del servidor.',
-          ),
+          content: Text('API key de Gemini eliminada de este dispositivo.'),
         ),
       );
   }
@@ -351,7 +349,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          const _SectionHeader(title: 'Servidor de importación (RecipeMe)'),
+          const _SectionHeader(title: 'Servidor de importación'),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -444,7 +442,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          const _SectionHeader(title: 'API Key de Gemini (opcional)'),
+          const _SectionHeader(title: 'API Key de Gemini'),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -463,15 +461,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Tu clave personal de Gemini (BYOK)',
+                              'Tu clave personal de Gemini',
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             Text(
                               geminiKeyState.hasKey
-                                  ? 'Activa: usando tu API key personal.'
-                                  : 'Opcional: usando la clave del servidor por defecto.',
+                                  ? 'Activa: lista para usar funciones con IA.'
+                                  : 'Requerida para generar, adaptar, traducir e importar recetas con IA.',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: geminiKeyState.hasKey
                                     ? colorScheme.primary
@@ -576,7 +574,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       TextButton.icon(
                         onPressed: _deleteGeminiApiKey,
                         icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                        label: const Text('Eliminar / Usar la del servidor'),
+                        label: const Text('Eliminar'),
                       ),
                     ],
                   ),

@@ -309,6 +309,7 @@ class _ImporterScreenState extends ConsumerState<ImporterScreen> {
             _ImportErrorCard(
               message: state.errorMessage!,
               isConnectionError: state.isConnectionError,
+              isAuthError: state.isAuthError,
               onRetry: () => ref.read(importerProvider.notifier).importRecipe(),
               onOpenSettings: () => context.go('/settings'),
             ),
@@ -460,12 +461,14 @@ class _ImportErrorCard extends StatelessWidget {
   const _ImportErrorCard({
     required this.message,
     required this.isConnectionError,
+    required this.isAuthError,
     required this.onRetry,
     required this.onOpenSettings,
   });
 
   final String message;
   final bool isConnectionError;
+  final bool isAuthError;
   final VoidCallback onRetry;
   final VoidCallback onOpenSettings;
 
@@ -485,7 +488,9 @@ class _ImportErrorCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  isConnectionError
+                  isAuthError
+                      ? Icons.vpn_key_off_outlined
+                      : isConnectionError
                       ? Icons.wifi_off_rounded
                       : Icons.error_outline_rounded,
                   color: colorScheme.onErrorContainer,
@@ -508,6 +513,15 @@ class _ImportErrorCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
+                if (isAuthError)
+                  FilledButton.icon(
+                    onPressed: onOpenSettings,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                    ),
+                    icon: const Icon(Icons.settings_outlined, size: 18),
+                    label: const Text('Ir a Ajustes'),
+                  ),
                 FilledButton.tonalIcon(
                   onPressed: onRetry,
                   style: FilledButton.styleFrom(
@@ -516,7 +530,7 @@ class _ImportErrorCard extends StatelessWidget {
                   icon: const Icon(Icons.refresh_rounded, size: 18),
                   label: const Text('Reintentar'),
                 ),
-                if (isConnectionError)
+                if (isConnectionError && !isAuthError)
                   OutlinedButton.icon(
                     onPressed: onOpenSettings,
                     style: OutlinedButton.styleFrom(

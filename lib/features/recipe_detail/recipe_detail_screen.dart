@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models/models.dart';
+import '../../core/providers/gemini_key_provider.dart';
 import '../../core/providers/recipes_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/utils/macrolab_link_builder.dart';
@@ -61,8 +62,46 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     return recipe.id.startsWith('mealdb_') || recipe.id.startsWith('sp_');
   }
 
+  Future<void> _showMissingApiKeyDialog(String message) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          icon: const Icon(Icons.vpn_key_outlined),
+          title: const Text('API Key de Gemini requerida'),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                context.go('/settings');
+              },
+              icon: const Icon(Icons.settings_outlined, size: 18),
+              label: const Text('Ir a Ajustes'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Future<void> _translateRecipe(Recipe recipe) async {
     if (_isTranslating) return;
+
+    final userApiKey = await ref
+        .read(geminiApiKeyProvider.notifier)
+        .ensureLoaded();
+    if (!mounted) return;
+    if (userApiKey == null || userApiKey.isEmpty) {
+      await _showMissingApiKeyDialog(RecipeImportService.missingApiKeyMessage);
+      return;
+    }
+
     setState(() => _isTranslating = true);
 
     final baseUrl = ref.read(settingsProvider).importApiBaseUrl;
@@ -102,6 +141,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     } on RecipeImportException catch (error) {
       if (!mounted) return;
       setState(() => _isTranslating = false);
+      if (error.isAuthError) {
+        await _showMissingApiKeyDialog(error.message);
+        return;
+      }
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(
@@ -196,6 +239,15 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     required Recipe baseRecipe,
     required DietTag targetDiet,
   }) async {
+    final userApiKey = await ref
+        .read(geminiApiKeyProvider.notifier)
+        .ensureLoaded();
+    if (!mounted) return;
+    if (userApiKey == null || userApiKey.isEmpty) {
+      await _showMissingApiKeyDialog(RecipeImportService.missingApiKeyMessage);
+      return;
+    }
+
     setState(() {
       _isAdapting = true;
       _infeasibleDiet = null;
@@ -241,6 +293,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     } on RecipeImportException catch (error) {
       if (!mounted) return;
       setState(() => _isAdapting = false);
+      if (error.isAuthError) {
+        await _showMissingApiKeyDialog(error.message);
+        return;
+      }
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(

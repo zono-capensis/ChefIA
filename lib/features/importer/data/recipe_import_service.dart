@@ -9,11 +9,13 @@ class RecipeImportException implements Exception {
     this.message, {
     this.statusCode,
     this.isConnectionError = false,
+    this.isAuthError = false,
   });
 
   final String message;
   final int? statusCode;
   final bool isConnectionError;
+  final bool isAuthError;
 
   @override
   String toString() => 'RecipeImportException($statusCode): $message';
@@ -67,6 +69,8 @@ class RecipeImportService {
            );
 
   static const String geminiApiKeyHeader = 'X-Gemini-Api-Key';
+  static const String missingApiKeyMessage =
+      'Configura tu propia API key de Gemini en Ajustes para usar esta función.';
 
   final Dio _dio;
   final String? Function()? _readGeminiApiKey;
@@ -334,8 +338,9 @@ class RecipeImportService {
     if (statusCode == 401 || statusCode == 403) {
       return RecipeImportException(
         backendDetail ??
-            'Tu API key de Gemini no es válida o no tiene permisos ($statusCode). Revísala en Ajustes.',
+            'Tu API key de Gemini no es válida o no está configurada ($statusCode). Revísala en Ajustes.',
         statusCode: statusCode,
+        isAuthError: true,
       );
     }
 

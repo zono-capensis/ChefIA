@@ -33,22 +33,20 @@ El backend de ChefIA vive en [`backend/`](backend/) y está desplegado en **Rend
 | `POST` | `/translate` | Traduce recetas en inglés al español preservando cantidades, unidades y macros. |
 | `POST` | `/validate-key` | Valida una API key personal de Gemini enviada en `X-Gemini-Api-Key` sin almacenarla. |
 
-### Soporte BYOK (Bring Your Own Key) de Gemini
+### Soporte BYOK obligatorio (API Key de Gemini por usuario)
 
-ChefIA permite que cada usuario configure su propia API key gratuita de **Google AI Studio** ([aistudio.google.com](https://aistudio.google.com)) desde **Ajustes → API Key de Gemini (opcional)**:
+**ChefIA no incluye una API key compartida de Gemini en el servidor.** Para usar las funciones con IA (generar recetas, adaptar dietas, traducir recetas o importar desde videos), cada usuario debe ingresar su propia clave gratuita de **Google AI Studio** ([aistudio.google.com](https://aistudio.google.com)) en **Ajustes → API Key de Gemini**:
 
 - **Almacenamiento seguro local:** la clave se guarda únicamente en el dispositivo mediante `flutter_secure_storage` (Keystore / Keychain).
-- **Envío sin almacenamiento en servidor:** cuando está configurada, la app la envía en cada petición de IA usando el header HTTP `X-Gemini-Api-Key`; el backend nunca la guarda en archivos, caché ni logs.
-- **Respaldo automático:** si el usuario no configura ninguna clave personal (o la elimina), la app utiliza automáticamente la variable `GEMINI_API_KEY` configurada en Render.
+- **Envío por petición sin almacenamiento en servidor:** la app la envía en el header HTTP `X-Gemini-Api-Key`; el backend exige este header en todos los endpoints de IA (respondiendo `401 Unauthorized` si falta) y nunca la guarda en archivos, caché ni logs.
 
 ### Notas de producción y variables de entorno
 
 - **Reposo en plan gratuito de Render:** Tras un periodo de inactividad, la primera petición puede tardar **~30–50 segundos** mientras el servicio despierta. La app usa timeouts HTTP de 60–90 s para no cortar la conexión durante ese arranque en frío.
 - **Resolución automática de URL:** En modo *release* (y al migrar desde versiones locales anteriores), la app reemplaza automáticamente cualquier IP local guardada por `https://chefia-iodb.onrender.com`. Desde **Ajustes** es posible configurar otra URL manualmente para depuración local o pulsar **Restablecer** para volver a producción.
 - **Variables de entorno en Render** (configuradas en el panel sin subir secretos al repositorio):
-  - `GEMINI_API_KEY` *(obligatoria)* — clave de Google AI Studio para Gemini API.
   - `UNSPLASH_ACCESS_KEY` *(obligatoria para fotos automáticas)* — Access Key de Unsplash Developers.
-  - `GEMINI_MODEL` y `GEMINI_GENERATE_MODEL` *(opcionales)* — modelos de Gemini por defecto definidos en [`render.yaml`](render.yaml).
+  - `GEMINI_MODEL` y `GEMINI_GENERATE_MODEL` *(opcionales)* — modelos de Gemini por defecto definidos en [`render.yaml`](render.yaml). *(No se configura una `GEMINI_API_KEY` compartida en el servidor; cada cliente envía la suya mediante `X-Gemini-Api-Key`.)*
 
 ---
 
@@ -73,7 +71,7 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate   # En Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env        # Completa GEMINI_API_KEY y UNSPLASH_ACCESS_KEY
+cp .env.example .env        # Completa UNSPLASH_ACCESS_KEY (y GEMINI_MODEL si deseas)
 uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 

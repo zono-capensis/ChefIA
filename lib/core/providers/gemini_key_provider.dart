@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/secure_storage_service.dart';
@@ -30,12 +28,13 @@ class GeminiApiKeyState {
 
 class GeminiApiKeyNotifier extends Notifier<GeminiApiKeyState> {
   bool _disposed = false;
+  Future<void>? _initialLoadFuture;
 
   @override
   GeminiApiKeyState build() {
     _disposed = false;
     ref.onDispose(() => _disposed = true);
-    unawaited(_loadFromSecureStorage());
+    _initialLoadFuture = _loadFromSecureStorage();
     return const GeminiApiKeyState();
   }
 
@@ -46,6 +45,16 @@ class GeminiApiKeyNotifier extends Notifier<GeminiApiKeyState> {
     // Avoid overwriting a key the user already saved before initial read resolved.
     if (state.isLoaded) return;
     state = GeminiApiKeyState(apiKey: stored, isLoaded: true);
+  }
+
+  /// Ensures initial secure-storage load has finished and returns the active user key (if any).
+  Future<String?> ensureLoaded() async {
+    if (!state.isLoaded && _initialLoadFuture != null) {
+      await _initialLoadFuture;
+    }
+    if (_disposed) return null;
+    final key = state.apiKey?.trim();
+    return (key != null && key.isNotEmpty) ? key : null;
   }
 
   Future<void> saveKey(String rawKey) async {

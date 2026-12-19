@@ -90,7 +90,12 @@ _T = TypeVar("_T", bound=BaseModel)
 
 
 class MissingApiKeyError(Exception):
-    """Raised when GEMINI_API_KEY is missing from the environment."""
+    """Raised when the request does not provide a user X-Gemini-Api-Key header."""
+
+
+MISSING_USER_API_KEY_MESSAGE = (
+    "Configura tu propia API key de Gemini en Ajustes para usar esta función."
+)
 
 
 class NotARecipeError(Exception):
@@ -186,14 +191,9 @@ def _generate_with_retries(
         except Exception as exc:  # noqa: BLE001
             last_error = exc
             if _is_invalid_api_key_error(exc):
-                if using_user_key:
-                    raise InvalidApiKeyError(
-                        "Tu API key de Gemini no es válida o no tiene permisos (401/403). "
-                        "Revísala en Ajustes o elimínala para usar la del servidor."
-                    ) from exc
                 raise InvalidApiKeyError(
-                    "La API key de Gemini configurada en el servidor no es válida (401/403). "
-                    "Puedes configurar tu propia API key en Ajustes."
+                    "Tu API key de Gemini no es válida o no tiene permisos (401/403). "
+                    "Revísala en Ajustes."
                 ) from exc
 
             is_retryable = _is_retryable_gemini_error(exc)
@@ -220,35 +220,25 @@ def _get_api_key_and_model(
     model_env_var: str = "GEMINI_MODEL",
     default_model: str = DEFAULT_GEMINI_MODEL,
 ) -> tuple[str, str, bool]:
-    """Resolves per-request user API key (BYOK) or falls back to `GEMINI_API_KEY` env var."""
+    """Requires a per-request user API key (BYOK obligatorio). Never falls back to server env."""
     cleaned_user_key = (api_key or "").strip()
-    using_user_key = bool(cleaned_user_key)
-    resolved_key = (
-        cleaned_user_key if using_user_key else os.getenv("GEMINI_API_KEY", "").strip()
-    )
-    if not resolved_key:
-        raise MissingApiKeyError(
-            "Falta configurar la variable de entorno GEMINI_API_KEY o tu API key en Ajustes."
-        )
+    if not cleaned_user_key:
+        raise MissingApiKeyError(MISSING_USER_API_KEY_MESSAGE)
     model_name = os.getenv(model_env_var, default_model).strip() or default_model
-    return resolved_key, model_name, using_user_key
+    return cleaned_user_key, model_name, True
 
 
 def validate_gemini_api_key(api_key: str | None = None) -> None:
-    """Validates a Gemini API key without logging or storing it."""
-    resolved_key, model_name, using_user_key = _get_api_key_and_model(api_key=api_key)
+    """Validates a user Gemini API key without logging or storing it."""
+    resolved_key, model_name, _ = _get_api_key_and_model(api_key=api_key)
     client = genai.Client(api_key=resolved_key)
     try:
         client.models.get(model=model_name)
     except Exception as exc:  # noqa: BLE001
         if _is_invalid_api_key_error(exc):
-            if using_user_key:
-                raise InvalidApiKeyError(
-                    "Tu API key de Gemini no es válida o no tiene permisos (401/403). "
-                    "Revísala en Ajustes."
-                ) from exc
             raise InvalidApiKeyError(
-                "La API key de Gemini del servidor no es válida (401/403)."
+                "Tu API key de Gemini no es válida o no tiene permisos (401/403). "
+                "Revísala en Ajustes."
             ) from exc
         if _is_retryable_gemini_error(exc):
             raise AIServiceBusyError(
