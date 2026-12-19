@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/providers/settings_provider.dart';
 import 'core/router/app_router.dart';
+import 'core/services/deep_link_handler.dart';
 import 'core/services/share_intent_service.dart';
 import 'core/theme/app_theme.dart';
+import 'features/explore/explore_providers.dart';
 import 'features/importer/importer_providers.dart';
 import 'features/splash/app_bootstrap.dart';
 
@@ -29,6 +31,9 @@ class _ChefIaAppState extends ConsumerState<ChefIaApp> {
       ref.read(shareIntentServiceProvider).initialize(
         onSharedUrl: _handleIncomingSharedUrl,
       );
+      ref.read(deepLinkHandlerProvider).initialize(
+        onRecipesLink: _handleIncomingRecipesDeepLink,
+      );
     });
   }
 
@@ -36,6 +41,13 @@ class _ChefIaAppState extends ConsumerState<ChefIaApp> {
     if (!mounted) return;
     ref.read(appRouterProvider).go('/import');
     ref.read(importerProvider.notifier).receiveSharedUrl(url, autoImport: true);
+  }
+
+  void _handleIncomingRecipesDeepLink(FormLabRecipesDeepLink link) {
+    if (!mounted) return;
+    ref.read(exploreFilterProvider.notifier).applyFormLabDeepLink(link);
+    ref.read(exploreRemoteProvider.notifier).fetchNow();
+    ref.read(appRouterProvider).go('/explore');
   }
 
   @override

@@ -62,6 +62,29 @@ En MacroLab, los alimentos importados desde ChefIA se precargan automáticamente
 
 ---
 
+## Integración con FormLab (Deep Links entrantes)
+
+ChefIA recibe Deep Links desde **FormLab** mediante el esquema personalizado `chefia://recipes` (usando `app_links` tanto en arranque en frío como en caliente con `singleTop`):
+
+```text
+chefia://recipes?filter=high_protein&post_workout=true&kcal_burned=350
+```
+
+- `filter=high_protein`: navega automáticamente a **Explorar** con el filtro **Alta en proteína** activo.
+- `post_workout=true` y `kcal_burned=<n>`: muestra un banner descartable de contexto post-entreno (ej. *"Post-entreno: ~350 kcal quemadas"*).
+
+### Cómo probarlo con `adb`
+
+Con la app instalada en un emulador o dispositivo Android conectado por USB:
+
+```bash
+adb shell am start -W -a android.intent.action.VIEW \
+  -d "chefia://recipes?filter=high_protein&post_workout=true&kcal_burned=350" \
+  com.zonocapensis.chef_ia
+```
+
+---
+
 ## Desarrollo local y despliegue
 
 ### 1. Backend local (FastAPI)

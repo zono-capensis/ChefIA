@@ -353,6 +353,20 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               ),
             ),
           ),
+          if (filter.postWorkoutContext != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+                child: _PostWorkoutContextBanner(
+                  contextInfo: filter.postWorkoutContext!,
+                  onDismiss: () {
+                    ref
+                        .read(exploreFilterProvider.notifier)
+                        .clearPostWorkoutContext();
+                  },
+                ),
+              ),
+            ),
           if (remoteState.isLoading)
             SliverToBoxAdapter(
               child: Padding(
@@ -605,6 +619,83 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PostWorkoutContextBanner extends StatelessWidget {
+  const _PostWorkoutContextBanner({
+    required this.contextInfo,
+    required this.onDismiss,
+  });
+
+  final PostWorkoutContext contextInfo;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: colorScheme.tertiaryContainer.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colorScheme.tertiary.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: colorScheme.tertiary.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              Icons.fitness_center_rounded,
+              size: 18,
+              color: colorScheme.onTertiaryContainer,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  contextInfo.bannerLabel,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: colorScheme.onTertiaryContainer,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  'Sugerencias de recuperación desde FormLab',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onTertiaryContainer.withValues(
+                      alpha: 0.85,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Ocultar aviso post-entreno',
+            visualDensity: VisualDensity.compact,
+            onPressed: onDismiss,
+            icon: Icon(
+              Icons.close_rounded,
+              size: 18,
+              color: colorScheme.onTertiaryContainer,
+            ),
+          ),
         ],
       ),
     );

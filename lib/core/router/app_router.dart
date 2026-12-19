@@ -18,6 +18,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/explore',
+    redirect: (context, state) {
+      if (state.uri.path == '/recipes') {
+        return '/explore';
+      }
+      return null;
+    },
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

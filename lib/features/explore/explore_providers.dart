@@ -7,6 +7,7 @@ import '../../core/models/models.dart';
 import '../../core/providers/gemini_key_provider.dart';
 import '../../core/providers/recipes_provider.dart';
 import '../../core/providers/settings_provider.dart';
+import '../../core/services/deep_link_handler.dart';
 import '../../core/utils/text_normalizer.dart';
 import '../importer/data/recipe_import_service.dart';
 import '../importer/importer_providers.dart';
@@ -31,26 +32,47 @@ final recipeSearchRepositoryProvider = Provider<RecipeSearchRepository>((ref) {
   );
 });
 
+/// Contextual metadata displayed when ChefIA is opened via a FormLab post-workout deep link.
+class PostWorkoutContext {
+  const PostWorkoutContext({this.kcalBurned});
+
+  final int? kcalBurned;
+
+  String get bannerLabel {
+    if (kcalBurned != null && kcalBurned! > 0) {
+      return 'Post-entreno: ~$kcalBurned kcal quemadas';
+    }
+    return 'Post-entreno: recetas recomendadas para recuperarte';
+  }
+}
+
 class ExploreFilterState {
   const ExploreFilterState({
     this.query = '',
     this.selectedCategory = 'Todas',
     this.selectedDiets = const {},
+    this.postWorkoutContext,
   });
 
   final String query;
   final String selectedCategory;
   final Set<String> selectedDiets;
+  final PostWorkoutContext? postWorkoutContext;
 
   ExploreFilterState copyWith({
     String? query,
     String? selectedCategory,
     Set<String>? selectedDiets,
+    PostWorkoutContext? postWorkoutContext,
+    bool clearPostWorkoutContext = false,
   }) {
     return ExploreFilterState(
       query: query ?? this.query,
       selectedCategory: selectedCategory ?? this.selectedCategory,
       selectedDiets: selectedDiets ?? this.selectedDiets,
+      postWorkoutContext: clearPostWorkoutContext
+          ? null
+          : (postWorkoutContext ?? this.postWorkoutContext),
     );
   }
 }
@@ -82,6 +104,23 @@ class ExploreFilterNotifier extends Notifier<ExploreFilterState> {
       selectedCategory: 'Todas',
       selectedDiets: {dietKey},
     );
+  }
+
+  /// Applies diet filter and optional post-workout context received from a FormLab deep link.
+  void applyFormLabDeepLink(FormLabRecipesDeepLink link) {
+    final dietKey = link.resolvedDietTagKey;
+    state = ExploreFilterState(
+      query: '',
+      selectedCategory: 'Todas',
+      selectedDiets: dietKey != null ? {dietKey} : const {},
+      postWorkoutContext: link.postWorkout
+          ? PostWorkoutContext(kcalBurned: link.kcalBurned)
+          : null,
+    );
+  }
+
+  void clearPostWorkoutContext() {
+    state = state.copyWith(clearPostWorkoutContext: true);
   }
 
   void reset() {
