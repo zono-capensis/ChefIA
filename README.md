@@ -1,4 +1,4 @@
-# ChefIA
+# ChefIA `v1.1.0`
 
 Aplicación móvil de gestión de recetas y planificación de comidas hecha en **Flutter**, enfocada en cocina colombiana, latinoamericana y del día a día, respaldada por un backend ligero en **FastAPI** con **Gemini API** y **Unsplash API**.
 
@@ -31,6 +31,15 @@ El backend de ChefIA vive en [`backend/`](backend/) y está desplegado en **Rend
 | `POST` | `/generate` | Genera una receta completa en español con foto de Unsplash (con caché local). |
 | `POST` | `/adapt` | Evalúa viabilidad culinaria y adapta una receta a una dieta objetivo (con caché local). |
 | `POST` | `/translate` | Traduce recetas en inglés al español preservando cantidades, unidades y macros. |
+| `POST` | `/validate-key` | Valida una API key personal de Gemini enviada en `X-Gemini-Api-Key` sin almacenarla. |
+
+### Soporte BYOK (Bring Your Own Key) de Gemini
+
+ChefIA permite que cada usuario configure su propia API key gratuita de **Google AI Studio** ([aistudio.google.com](https://aistudio.google.com)) desde **Ajustes → API Key de Gemini (opcional)**:
+
+- **Almacenamiento seguro local:** la clave se guarda únicamente en el dispositivo mediante `flutter_secure_storage` (Keystore / Keychain).
+- **Envío sin almacenamiento en servidor:** cuando está configurada, la app la envía en cada petición de IA usando el header HTTP `X-Gemini-Api-Key`; el backend nunca la guarda en archivos, caché ni logs.
+- **Respaldo automático:** si el usuario no configura ninguna clave personal (o la elimina), la app utiliza automáticamente la variable `GEMINI_API_KEY` configurada en Render.
 
 ### Notas de producción y variables de entorno
 

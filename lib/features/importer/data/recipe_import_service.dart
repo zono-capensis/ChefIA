@@ -48,22 +48,34 @@ class RecipeAdaptationResult {
 
 /// Client for ChefIA's FastAPI RecipeMe backend (`POST /extract`, `/translate`, `/generate`, `/adapt`).
 class RecipeImportService {
-  RecipeImportService({Dio? dio})
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              connectTimeout: ApiConfig.connectTimeout,
-              sendTimeout: ApiConfig.sendTimeout,
-              receiveTimeout: ApiConfig.extractReceiveTimeout,
-              headers: const {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-              },
-            ),
-          );
+  RecipeImportService({
+    Dio? dio,
+    String? Function()? geminiApiKeyProvider,
+  }) : _readGeminiApiKey = geminiApiKeyProvider,
+       _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: ApiConfig.connectTimeout,
+               sendTimeout: ApiConfig.sendTimeout,
+               receiveTimeout: ApiConfig.extractReceiveTimeout,
+               headers: const {
+                 'Content-Type': 'application/json',
+                 'Accept': 'application/json',
+               },
+             ),
+           );
+
+  static const String geminiApiKeyHeader = 'X-Gemini-Api-Key';
 
   final Dio _dio;
+  final String? Function()? _readGeminiApiKey;
+
+  Map<String, dynamic>? _buildAuthHeaders({String? overrideApiKey}) {
+    final resolved = (overrideApiKey ?? _readGeminiApiKey?.call() ?? '').trim();
+    if (resolved.isEmpty) return null;
+    return {geminiApiKeyHeader: resolved};
+  }
 
   /// Sends a video URL to `POST {baseUrl}/extract` and maps the JSON payload into [Recipe].
   Future<Recipe> extractRecipe({
@@ -77,6 +89,7 @@ class RecipeImportService {
       final response = await _dio.post<Map<String, dynamic>>(
         endpoint,
         data: {'url': url.trim()},
+        options: Options(headers: _buildAuthHeaders()),
       );
 
       final data = response.data;
@@ -117,6 +130,7 @@ class RecipeImportService {
       final response = await _dio.post<Map<String, dynamic>>(
         endpoint,
         data: recipe.toJson(),
+        options: Options(headers: _buildAuthHeaders()),
       );
 
       final data = response.data;
@@ -164,6 +178,7 @@ class RecipeImportService {
         options: Options(
           sendTimeout: ApiConfig.sendTimeout,
           receiveTimeout: ApiConfig.aiReceiveTimeout,
+          headers: _buildAuthHeaders(),
         ),
       );
 
@@ -211,6 +226,7 @@ class RecipeImportService {
         options: Options(
           sendTimeout: ApiConfig.sendTimeout,
           receiveTimeout: ApiConfig.aiReceiveTimeout,
+          headers: _buildAuthHeaders(),
         ),
       );
 
@@ -229,6 +245,49 @@ class RecipeImportService {
     } catch (_) {
       throw const RecipeImportException(
         'Ocurrió un error inesperado al adaptar la receta. Inténtalo nuevamente.',
+      );
+    }
+  }
+
+  /// Validates a user-provided Gemini API key via `POST {baseUrl}/validate-key`.
+  Future<({bool valid, String message})> validateGeminiKey({
+    required String baseUrl,
+    required String apiKey,
+  }) async {
+    final cleanedKey = apiKey.trim();
+    if (cleanedKey.isEmpty) {
+      return (
+        valid: false,
+        message: 'Escribe una API key de Gemini antes de probarla.',
+      );
+    }
+
+    final normalizedBaseUrl = ApiConfig.normalizeBaseUrl(baseUrl);
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '$normalizedBaseUrl/validate-key',
+        options: Options(
+          sendTimeout: ApiConfig.healthTimeout,
+          receiveTimeout: ApiConfig.healthTimeout,
+          headers: _buildAuthHeaders(overrideApiKey: cleanedKey),
+        ),
+      );
+      final isValid = response.statusCode == 200 &&
+          (response.data?['valid'] as bool? ?? true);
+      final message = (response.data?['message'] as String?)?.trim();
+      return (
+        valid: isValid,
+        message: (message != null && message.isNotEmpty)
+            ? message
+            : 'API key de Gemini verificada correctamente.',
+      );
+    } on DioException catch (error) {
+      final mapped = _mapDioError(error, normalizedBaseUrl);
+      return (valid: false, message: mapped.message);
+    } catch (_) {
+      return (
+        valid: false,
+        message: 'No se pudo validar la API key en este momento.',
       );
     }
   }
@@ -271,6 +330,14 @@ class RecipeImportService {
 
     final statusCode = error.response?.statusCode;
     final backendDetail = _extractBackendDetail(error.response?.data);
+
+    if (statusCode == 401 || statusCode == 403) {
+      return RecipeImportException(
+        backendDetail ??
+            'Tu API key de Gemini no es válida o no tiene permisos ($statusCode). Revísala en Ajustes.',
+        statusCode: statusCode,
+      );
+    }
 
     if (statusCode == 400) {
       return RecipeImportException(

@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/api_config.dart';
 import '../../core/models/measurement_unit.dart';
+import '../../core/providers/gemini_key_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import '../importer/importer_providers.dart';
 
@@ -14,8 +16,14 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  static final Uri _aiStudioUri = Uri.parse('https://aistudio.google.com/apikey');
+
   late final TextEditingController _serverUrlController;
+  late final TextEditingController _geminiKeyController;
   bool _testingConnection = false;
+  bool _testingGeminiKey = false;
+  bool _obscureGeminiKey = true;
+  bool _hasEditedGeminiKey = false;
 
   @override
   void initState() {
@@ -23,12 +31,103 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _serverUrlController = TextEditingController(
       text: ref.read(settingsProvider).importApiBaseUrl,
     );
+    _geminiKeyController = TextEditingController(
+      text: ref.read(geminiApiKeyProvider).apiKey ?? '',
+    );
   }
 
   @override
   void dispose() {
     _serverUrlController.dispose();
+    _geminiKeyController.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveGeminiApiKey() async {
+    final raw = _geminiKeyController.text.trim();
+    if (raw.isEmpty) {
+      await _deleteGeminiApiKey();
+      return;
+    }
+
+    await ref.read(geminiApiKeyProvider.notifier).saveKey(raw);
+    if (!mounted) return;
+    _hasEditedGeminiKey = false;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          content: Text(
+            'API key de Gemini guardada de forma segura en este dispositivo.',
+          ),
+        ),
+      );
+  }
+
+  Future<void> _deleteGeminiApiKey() async {
+    await ref.read(geminiApiKeyProvider.notifier).deleteKey();
+    if (!mounted) return;
+    _geminiKeyController.clear();
+    _hasEditedGeminiKey = false;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          content: Text(
+            'API key eliminada. Ahora se usará la clave del servidor.',
+          ),
+        ),
+      );
+  }
+
+  Future<void> _testGeminiApiKey() async {
+    final candidateKey = _geminiKeyController.text.trim();
+    if (candidateKey.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            duration: Duration(seconds: 2),
+            content: Text('Escribe tu API key de Gemini antes de probarla.'),
+          ),
+        );
+      return;
+    }
+
+    final baseUrl = ApiConfig.normalizeBaseUrl(_serverUrlController.text);
+    setState(() => _testingGeminiKey = true);
+    final result = await ref
+        .read(recipeImportServiceProvider)
+        .validateGeminiKey(baseUrl: baseUrl, apiKey: candidateKey);
+    if (!mounted) return;
+    setState(() => _testingGeminiKey = false);
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 3),
+          content: Text(result.message),
+        ),
+      );
+  }
+
+  Future<void> _openAiStudio() async {
+    try {
+      await launchUrl(_aiStudioUri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            duration: Duration(seconds: 2),
+            content: Text('Abre aistudio.google.com desde tu navegador.'),
+          ),
+        );
+    }
   }
 
   void _saveServerUrl() {
@@ -102,6 +201,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final settings = ref.watch(settingsProvider);
+    final geminiKeyState = ref.watch(geminiApiKeyProvider);
+
+    ref.listen<GeminiApiKeyState>(geminiApiKeyProvider, (previous, next) {
+      if (!_hasEditedGeminiKey &&
+          next.isLoaded &&
+          _geminiKeyController.text != (next.apiKey ?? '')) {
+        _geminiKeyController.text = next.apiKey ?? '';
+      }
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -280,6 +388,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextField(
+                    key: const Key('server_url_field'),
                     controller: _serverUrlController,
                     keyboardType: TextInputType.url,
                     textInputAction: TextInputAction.done,
@@ -335,6 +444,147 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 20),
+          const _SectionHeader(title: 'API Key de Gemini (opcional)'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.vpn_key_outlined,
+                        color: colorScheme.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Tu clave personal de Gemini (BYOK)',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              geminiKeyState.hasKey
+                                  ? 'Activa: usando tu API key personal.'
+                                  : 'Opcional: usando la clave del servidor por defecto.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: geminiKeyState.hasKey
+                                    ? colorScheme.primary
+                                    : colorScheme.onSurfaceVariant,
+                                fontWeight: geminiKeyState.hasKey
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Puedes crear una API key gratis en Google AI Studio (aistudio.google.com). '
+                    'Tu clave solo se guarda de forma segura en este dispositivo y nunca se almacena en el servidor.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _openAiStudio,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                      label: const Text('Abrir aistudio.google.com'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const Key('gemini_api_key_field'),
+                    controller: _geminiKeyController,
+                    obscureText: _obscureGeminiKey,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textInputAction: TextInputAction.done,
+                    onChanged: (_) => _hasEditedGeminiKey = true,
+                    onSubmitted: (_) => _saveGeminiApiKey(),
+                    decoration: InputDecoration(
+                      labelText: 'API Key de Gemini',
+                      hintText: 'AIza...',
+                      prefixIcon: const Icon(Icons.key_rounded),
+                      suffixIcon: IconButton(
+                        tooltip: _obscureGeminiKey
+                            ? 'Mostrar API key'
+                            : 'Ocultar API key',
+                        onPressed: () {
+                          setState(() {
+                            _obscureGeminiKey = !_obscureGeminiKey;
+                          });
+                        },
+                        icon: Icon(
+                          _obscureGeminiKey
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: _saveGeminiApiKey,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 42),
+                        ),
+                        icon: const Icon(Icons.save_outlined, size: 18),
+                        label: const Text('Guardar'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _testingGeminiKey ? null : _testGeminiApiKey,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 42),
+                        ),
+                        icon: _testingGeminiKey
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.verified_user_outlined, size: 18),
+                        label: Text(
+                          _testingGeminiKey ? 'Probando...' : 'Probar',
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: _deleteGeminiApiKey,
+                        icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                        label: const Text('Eliminar / Usar la del servidor'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
           const _SectionHeader(title: 'Acerca de ChefIA'),
           Card(
             child: Column(
@@ -349,7 +599,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     'Tu asistente de cocina en español',
                   ),
                   trailing: Text(
-                    'v1.0.0',
+                    'v1.1.0',
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),

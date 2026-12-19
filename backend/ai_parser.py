@@ -105,6 +105,36 @@ class AIServiceBusyError(AIParserError):
     """Raised when Gemini remains unavailable (429/503) after exponential retries."""
 
 
+class InvalidApiKeyError(AIParserError):
+    """Raised when Gemini rejects the API key with HTTP 401/403 or invalid key status."""
+
+
+def _is_invalid_api_key_error(exc: Exception) -> bool:
+    """Detects Gemini 401/403 authentication and invalid API key errors."""
+    for attr in ("code", "status_code"):
+        status = getattr(exc, attr, None)
+        if status in (401, 403):
+            return True
+
+    response = getattr(exc, "response", None)
+    if response is not None:
+        resp_status = getattr(response, "status_code", None)
+        if resp_status in (401, 403):
+            return True
+
+    message = str(exc).upper()
+    auth_markers = (
+        "API_KEY_INVALID",
+        "API KEY NOT VALID",
+        "INVALID API KEY",
+        "PERMISSION_DENIED",
+        "UNAUTHENTICATED",
+        "401",
+        "403",
+    )
+    return any(marker in message for marker in auth_markers)
+
+
 def _is_retryable_gemini_error(exc: Exception) -> bool:
     """Detects transient Gemini 429 (rate limit) and 503 (high demand) errors."""
     for attr in ("code", "status_code"):
@@ -140,6 +170,7 @@ def _generate_with_retries(
     config: types.GenerateContentConfig,
     retry_delays: tuple[float, ...] = RETRY_BACKOFF_SECONDS,
     sleep_fn: Callable[[float], None] = time.sleep,
+    using_user_key: bool = False,
 ) -> types.GenerateContentResponse:
     """Calls Gemini with up to 3 automatic exponential backoff retries (1s, 2s, 4s) on 429/503."""
     last_error: Exception | None = None
@@ -154,10 +185,21 @@ def _generate_with_retries(
             )
         except Exception as exc:  # noqa: BLE001
             last_error = exc
+            if _is_invalid_api_key_error(exc):
+                if using_user_key:
+                    raise InvalidApiKeyError(
+                        "Tu API key de Gemini no es válida o no tiene permisos (401/403). "
+                        "Revísala en Ajustes o elimínala para usar la del servidor."
+                    ) from exc
+                raise InvalidApiKeyError(
+                    "La API key de Gemini configurada en el servidor no es válida (401/403). "
+                    "Puedes configurar tu propia API key en Ajustes."
+                ) from exc
+
             is_retryable = _is_retryable_gemini_error(exc)
             if not is_retryable:
                 raise AIParserError(
-                    f"No pudimos procesar la solicitud con Gemini en este momento: {exc}"
+                    "No pudimos procesar la solicitud con Gemini en este momento."
                 ) from exc
 
             if attempt < len(retry_delays):
@@ -172,23 +214,60 @@ def _generate_with_retries(
     raise AIParserError(f"Error inesperado al consultar Gemini: {last_error}")
 
 
-def _get_api_key_and_model() -> tuple[str, str]:
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        raise MissingApiKeyError(
-            "Falta configurar la variable de entorno GEMINI_API_KEY."
-        )
-    model_name = (
-        os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+def _get_api_key_and_model(
+    api_key: str | None = None,
+    *,
+    model_env_var: str = "GEMINI_MODEL",
+    default_model: str = DEFAULT_GEMINI_MODEL,
+) -> tuple[str, str, bool]:
+    """Resolves per-request user API key (BYOK) or falls back to `GEMINI_API_KEY` env var."""
+    cleaned_user_key = (api_key or "").strip()
+    using_user_key = bool(cleaned_user_key)
+    resolved_key = (
+        cleaned_user_key if using_user_key else os.getenv("GEMINI_API_KEY", "").strip()
     )
-    return api_key, model_name
+    if not resolved_key:
+        raise MissingApiKeyError(
+            "Falta configurar la variable de entorno GEMINI_API_KEY o tu API key en Ajustes."
+        )
+    model_name = os.getenv(model_env_var, default_model).strip() or default_model
+    return resolved_key, model_name, using_user_key
 
 
-def parse_recipe_with_gemini(metadata: ExtractedVideoMetadata) -> RecipeSchema:
+def validate_gemini_api_key(api_key: str | None = None) -> None:
+    """Validates a Gemini API key without logging or storing it."""
+    resolved_key, model_name, using_user_key = _get_api_key_and_model(api_key=api_key)
+    client = genai.Client(api_key=resolved_key)
+    try:
+        client.models.get(model=model_name)
+    except Exception as exc:  # noqa: BLE001
+        if _is_invalid_api_key_error(exc):
+            if using_user_key:
+                raise InvalidApiKeyError(
+                    "Tu API key de Gemini no es válida o no tiene permisos (401/403). "
+                    "Revísala en Ajustes."
+                ) from exc
+            raise InvalidApiKeyError(
+                "La API key de Gemini del servidor no es válida (401/403)."
+            ) from exc
+        if _is_retryable_gemini_error(exc):
+            raise AIServiceBusyError(
+                "Gemini está con alta demanda en este momento (429/503). Inténtalo nuevamente."
+            ) from exc
+        raise AIParserError(
+            "No pudimos validar la API key de Gemini en este momento."
+        ) from exc
+
+
+def parse_recipe_with_gemini(
+    metadata: ExtractedVideoMetadata,
+    *,
+    api_key: str | None = None,
+) -> RecipeSchema:
     """Uses Gemini API (`google-genai`) with structured JSON output to build a RecipeSchema."""
-    api_key, model_name = _get_api_key_and_model()
+    resolved_key, model_name, using_user_key = _get_api_key_and_model(api_key=api_key)
     prompt = _build_user_prompt(metadata)
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=resolved_key)
 
     response = _generate_with_retries(
         client=client,
@@ -200,6 +279,7 @@ def parse_recipe_with_gemini(metadata: ExtractedVideoMetadata) -> RecipeSchema:
             response_schema=GeminiRecipeExtraction,
             temperature=0.2,
         ),
+        using_user_key=using_user_key,
     )
 
     extraction = _parse_structured_response(response, GeminiRecipeExtraction)
@@ -240,10 +320,14 @@ def parse_recipe_with_gemini(metadata: ExtractedVideoMetadata) -> RecipeSchema:
     )
 
 
-def translate_recipe_with_gemini(recipe: RecipeSchema) -> RecipeSchema:
+def translate_recipe_with_gemini(
+    recipe: RecipeSchema,
+    *,
+    api_key: str | None = None,
+) -> RecipeSchema:
     """Translates a Recipe naturally into Spanish while keeping all numbers, units, and macros intact."""
-    api_key, model_name = _get_api_key_and_model()
-    client = genai.Client(api_key=api_key)
+    resolved_key, model_name, using_user_key = _get_api_key_and_model(api_key=api_key)
+    client = genai.Client(api_key=resolved_key)
 
     payload_for_prompt = {
         "title": recipe.title,
@@ -268,6 +352,7 @@ def translate_recipe_with_gemini(recipe: RecipeSchema) -> RecipeSchema:
             response_schema=GeminiRecipeTranslation,
             temperature=0.15,
         ),
+        using_user_key=using_user_key,
     )
 
     translated = _parse_structured_response(response, GeminiRecipeTranslation)
@@ -303,14 +388,16 @@ def translate_recipe_with_gemini(recipe: RecipeSchema) -> RecipeSchema:
 def generate_recipe_with_gemini(
     query: str,
     pantry_ingredients: list[str] | None = None,
+    *,
+    api_key: str | None = None,
 ) -> RecipeSchema:
     """Generates an authentic Spanish Recipe from a search query using `gemini-3.5-flash-lite`."""
-    api_key, _ = _get_api_key_and_model()
-    model_name = (
-        os.getenv("GEMINI_GENERATE_MODEL", DEFAULT_GENERATE_MODEL).strip()
-        or DEFAULT_GENERATE_MODEL
+    resolved_key, model_name, using_user_key = _get_api_key_and_model(
+        api_key=api_key,
+        model_env_var="GEMINI_GENERATE_MODEL",
+        default_model=DEFAULT_GENERATE_MODEL,
     )
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=resolved_key)
 
     pantry_note = ""
     if pantry_ingredients:
@@ -338,6 +425,7 @@ def generate_recipe_with_gemini(
             response_schema=GeminiRecipeExtraction,
             temperature=0.35,
         ),
+        using_user_key=using_user_key,
     )
 
     extraction = _parse_structured_response(response, GeminiRecipeExtraction)
@@ -420,14 +508,16 @@ Reglas estrictas de adaptación:
 def adapt_recipe_with_gemini(
     recipe: RecipeSchema,
     target_diet: DietTagLiteral,
+    *,
+    api_key: str | None = None,
 ) -> AdaptResponse:
     """Evaluates culinary feasibility and adapts a Recipe to [target_diet] using `gemini-3.5-flash-lite`."""
-    api_key, _ = _get_api_key_and_model()
-    model_name = (
-        os.getenv("GEMINI_GENERATE_MODEL", DEFAULT_GENERATE_MODEL).strip()
-        or DEFAULT_GENERATE_MODEL
+    resolved_key, model_name, using_user_key = _get_api_key_and_model(
+        api_key=api_key,
+        model_env_var="GEMINI_GENERATE_MODEL",
+        default_model=DEFAULT_GENERATE_MODEL,
     )
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=resolved_key)
 
     diet_description = _DIET_LABELS.get(target_diet, target_diet)
     recipe_summary = recipe.model_dump(mode="json")
@@ -451,6 +541,7 @@ def adapt_recipe_with_gemini(
             response_schema=GeminiRecipeAdaptation,
             temperature=0.25,
         ),
+        using_user_key=using_user_key,
     )
 
     parsed = _parse_structured_response(response, GeminiRecipeAdaptation)

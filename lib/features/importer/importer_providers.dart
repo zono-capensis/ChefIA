@@ -3,13 +3,16 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/models.dart';
+import '../../core/providers/gemini_key_provider.dart';
 import '../../core/providers/recipes_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import 'data/recipe_import_service.dart';
 
 /// Provider for the FastAPI recipe extractor client (easily overridable in tests).
 final recipeImportServiceProvider = Provider<RecipeImportService>(
-  (ref) => RecipeImportService(),
+  (ref) => RecipeImportService(
+    geminiApiKeyProvider: () => ref.read(geminiApiKeyProvider).apiKey,
+  ),
 );
 
 enum ImportStatus { idle, loading, review, error }

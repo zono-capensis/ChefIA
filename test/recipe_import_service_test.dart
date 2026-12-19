@@ -6,6 +6,7 @@ import 'package:chef_ia/core/constants/api_config.dart';
 import 'package:chef_ia/core/models/models.dart';
 import 'package:chef_ia/core/providers/settings_provider.dart';
 import 'package:chef_ia/core/services/local_storage_service.dart';
+import 'package:chef_ia/core/services/secure_storage_service.dart';
 import 'package:chef_ia/core/services/share_intent_service.dart';
 import 'package:chef_ia/features/explore/data/recipe_search_repository.dart';
 import 'package:chef_ia/features/explore/explore_providers.dart';
@@ -51,6 +52,23 @@ class _EmptySearchRepo implements RecipeSearchRepository {
     List<String>? pantryIngredients,
     int page = 1,
   }) async => const [];
+}
+
+class _InMemorySecureStorage implements SecureKeyStorage {
+  String? _key;
+
+  @override
+  Future<String?> readGeminiApiKey() async => _key;
+
+  @override
+  Future<void> writeGeminiApiKey(String key) async {
+    _key = key.trim();
+  }
+
+  @override
+  Future<void> deleteGeminiApiKey() async {
+    _key = null;
+  }
 }
 
 class _FakeImportService extends RecipeImportService {
@@ -347,6 +365,54 @@ void main() {
       );
       expect(prefs.getBool('chefia_migrated_prod_url_v1'), isTrue);
     });
+
+    test('forwards X-Gemini-Api-Key header when configured and maps 401 cleanly', () async {
+      String? capturedHeader;
+      final dio = Dio();
+      dio.httpClientAdapter = _StubAdapter((options) async {
+        capturedHeader = options.headers['X-Gemini-Api-Key'] as String?;
+        if (options.path.endsWith('/generate')) {
+          return ResponseBody.fromString(
+            jsonEncode(_extractedRecipe.toJson()),
+            200,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        }
+        return ResponseBody.fromString(
+          jsonEncode({
+            'detail': 'Tu API key de Gemini no es válida o no tiene permisos (401/403). Revísala en Ajustes.',
+          }),
+          401,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+
+      final service = RecipeImportService(
+        dio: dio,
+        geminiApiKeyProvider: () => 'AIzaSyTestUserKey123',
+      );
+      await service.generateRecipe(
+        baseUrl: ApiConfig.defaultImportApiBaseUrl,
+        query: 'ajiaco',
+      );
+      expect(capturedHeader, 'AIzaSyTestUserKey123');
+
+      await expectLater(
+        () => service.extractRecipe(
+          baseUrl: ApiConfig.defaultImportApiBaseUrl,
+          url: 'https://www.youtube.com/watch?v=demo123',
+        ),
+        throwsA(
+          isA<RecipeImportException>()
+              .having((e) => e.statusCode, 'statusCode', 401)
+              .having((e) => e.message, 'message', contains('Ajustes')),
+        ),
+      );
+    });
   });
 
   testWidgets(
@@ -382,17 +448,24 @@ void main() {
           )
           .first;
       await tester.scrollUntilVisible(
-        find.text('Guardar URL'),
-        250,
+        find.byKey(const Key('server_url_field')),
+        150,
         scrollable: settingsScrollable,
       );
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(const Key('server_url_field'))),
+        alignment: 0.3,
+      );
+      await tester.pump();
       await tester.enterText(
-        find.descendant(
-          of: find.byType(SettingsScreen),
-          matching: find.byType(TextField),
-        ),
+        find.byKey(const Key('server_url_field')),
         'http://192.168.1.44:8000',
       );
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Guardar URL')),
+        alignment: 0.5,
+      );
+      await tester.pump();
       await tester.tap(find.text('Guardar URL'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 5));
@@ -480,6 +553,76 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Pollo al Limón de la Casa'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Settings saves, toggles visibility, and deletes personal Gemini API key securely',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final secureStorage = _InMemorySecureStorage();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            secureKeyStorageProvider.overrideWithValue(secureStorage),
+            recipeSearchRepositoryProvider.overrideWithValue(_EmptySearchRepo()),
+          ],
+          child: const ChefIaApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.tap(find.text('Ajustes'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final settingsScrollable = find
+          .descendant(
+            of: find.byType(SettingsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Eliminar / Usar la del servidor'),
+        150,
+        scrollable: settingsScrollable,
+      );
+      await tester.pump();
+
+      final keyFieldFinder = find.byKey(const Key('gemini_api_key_field'));
+      await tester.ensureVisible(keyFieldFinder);
+      await tester.pump();
+      expect(tester.widget<TextField>(keyFieldFinder).obscureText, isTrue);
+
+      await tester.tap(find.byTooltip('Mostrar API key'));
+      await tester.pump();
+      expect(tester.widget<TextField>(keyFieldFinder).obscureText, isFalse);
+
+      await tester.enterText(keyFieldFinder, 'AIzaSyPersonalKey999');
+      await tester.ensureVisible(find.text('Guardar'));
+      await tester.pump();
+      await tester.tap(find.text('Guardar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(await secureStorage.readGeminiApiKey(), 'AIzaSyPersonalKey999');
+      expect(find.text('Activa: usando tu API key personal.'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Eliminar / Usar la del servidor'));
+      await tester.pump();
+      await tester.tap(find.text('Eliminar / Usar la del servidor'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(await secureStorage.readGeminiApiKey(), isNull);
+      expect(
+        find.text('Opcional: usando la clave del servidor por defecto.'),
+        findsOneWidget,
+      );
     },
   );
 }
